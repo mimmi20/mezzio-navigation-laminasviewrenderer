@@ -13,17 +13,17 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Compare;
 
+use Laminas\Escaper\EscaperInterface;
 use Laminas\View\Exception\ExceptionInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
-use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Navigation;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Override;
@@ -43,7 +43,7 @@ use function trim;
 use const PHP_EOL;
 
 /**
- * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs.
+ * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs.
  */
 #[Group(name: 'Compare')]
 #[Group(name: 'Laminas_View')]
@@ -80,15 +80,8 @@ final class BreadcrumbsTest extends AbstractTestCase
             ),
         );
 
-        $escapeHelper = $plugin->get(EscapeHtml::class);
-        assert(
-            $escapeHelper instanceof EscapeHtml,
-            sprintf(
-                '$escapeHelper should be an Instance of %s, but was %s',
-                EscapeHtml::class,
-                get_debug_type($escapeHelper),
-            ),
-        );
+        $escapeHelper = $this->serviceManager->get(EscaperInterface::class);
+        assert($escapeHelper instanceof EscaperInterface);
 
         $translator = null;
 

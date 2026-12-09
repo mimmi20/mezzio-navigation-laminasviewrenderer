@@ -18,6 +18,7 @@ use Laminas\ServiceManager\Exception\ServiceNotFoundException;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParser;
 use Mimmi20\Mezzio\Navigation\Navigation as MezzioNavigation;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -160,6 +161,7 @@ final class ContainerParserTest extends TestCase
     }
 
     /** @throws InvalidArgumentException */
+    #[RequiresSetting('zend.assertions', '1')]
     public function testParseContainerWithStringDefaultNotFound3(): void
     {
         $serviceLocator = $this->createMock(ContainerInterface::class);

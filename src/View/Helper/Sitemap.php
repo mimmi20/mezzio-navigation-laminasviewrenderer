@@ -36,6 +36,7 @@ use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
 use RecursiveIteratorIterator;
 use Throwable;
+
 use function assert;
 use function date;
 use function get_debug_type;
@@ -52,6 +53,7 @@ use function rtrim;
 use function sprintf;
 use function strtotime;
 use function trim;
+
 use const LIBXML_ERR_ERROR;
 use const LIBXML_ERR_FATAL;
 use const LIBXML_ERR_WARNING;

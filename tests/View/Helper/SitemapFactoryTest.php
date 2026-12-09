@@ -14,16 +14,19 @@ declare(strict_types = 1);
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
+use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\Helper\BasePath;
 use Laminas\View\Helper\EscapeHtml;
-use Laminas\View\Helper\HelperInterface;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Mezzio\Helper\ServerUrlHelper as BaseServerUrlHelper;
 use Mezzio\LaminasView\ServerUrlHelper;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\SitemapFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
@@ -39,33 +42,20 @@ final class SitemapFactoryTest extends TestCase
     {
         $htmlify         = self::createStub(HtmlifyInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $basePath        = self::createStub(BasePath::class);
-        $escaper         = self::createStub(EscapeHtml::class);
-        $serverUrlHelper = self::createStub(ServerUrlHelper::class);
+        $basePath        = new BasePath();
+        $escaper         = new EscapeHtml(self::createStub(EscaperInterface::class));
+        $serverUrlHelper = new ServerUrlHelper(self::createStub(BaseServerUrlHelper::class));
 
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $matcher                 = self::exactly(3);
-        $viewHelperPluginManager->expects($matcher)
-            ->method('get')
-            ->willReturnCallback(
-                static function (string $name, array | null $options = null) use ($matcher, $serverUrlHelper, $basePath, $escaper): HelperInterface {
-                    $invocation = $matcher->numberOfInvocations();
-
-                    match ($invocation) {
-                        1 => self::assertSame(ServerUrlHelper::class, $name, (string) $invocation),
-                        2 => self::assertSame(BasePath::class, $name, (string) $invocation),
-                        default => self::assertSame(EscapeHtml::class, $name, (string) $invocation),
-                    };
-
-                    self::assertNull($options, (string) $invocation);
-
-                    return match ($invocation) {
-                        1 => $serverUrlHelper,
-                        2 => $basePath,
-                        default => $escaper,
-                    };
-                },
-            );
+        $viewHelperPluginManager = new ViewHelperPluginManager(
+            new ServiceManager(),
+            [
+                'services' => [
+                    ServerUrlHelper::class => $serverUrlHelper,
+                    BasePath::class => $basePath,
+                    EscapeHtml::class => $escaper,
+                ],
+            ],
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
         $matcher   = self::exactly(3);
@@ -106,6 +96,7 @@ final class SitemapFactoryTest extends TestCase
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting('zend.assertions', '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);

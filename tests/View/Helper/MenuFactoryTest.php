@@ -14,14 +14,19 @@ declare(strict_types = 1);
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
+use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\Helper\EscapeHtmlAttr;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Laminas\View\HelperPluginManagerInterface;
+use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\MenuFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
@@ -37,14 +42,17 @@ final class MenuFactoryTest extends TestCase
     {
         $htmlify         = self::createStub(HtmlifyInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $escapePlugin    = self::createStub(EscapeHtmlAttr::class);
-        $renderer        = self::createStub(LaminasViewRenderer::class);
+        $escapePlugin    = new EscapeHtmlAttr(self::createStub(EscaperInterface::class));
+        $renderer        = new LaminasViewRenderer(
+            self::createStub(RendererInterface::class),
+            self::createStub(HelperPluginManagerInterface::class),
+            null,
+        );
 
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('get')
-            ->with(EscapeHtmlAttr::class)
-            ->willReturn($escapePlugin);
+        $viewHelperPluginManager = new ViewHelperPluginManager(
+            new ServiceManager(),
+            ['services' => [EscapeHtmlAttr::class => $escapePlugin]],
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
         $matcher   = self::exactly(4);
@@ -91,6 +99,7 @@ final class MenuFactoryTest extends TestCase
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting('zend.assertions', '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);

@@ -23,8 +23,8 @@ use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Menu;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
@@ -44,7 +44,7 @@ use function trim;
 use const PHP_EOL;
 
 /**
- * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Menu.
+ * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu.
  */
 #[Group(name: 'Compare')]
 #[Group(name: 'Laminas_View')]

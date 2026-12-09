@@ -16,7 +16,6 @@ namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Laminas\View\Exception;
-use Laminas\View\Helper\AbstractHtmlElement;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
@@ -26,6 +25,7 @@ use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
 use RecursiveIteratorIterator;
 use Stringable;
+
 use function assert;
 use function count;
 use function get_debug_type;

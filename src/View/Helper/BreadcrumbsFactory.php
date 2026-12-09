@@ -14,19 +14,15 @@ declare(strict_types = 1);
 namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use Laminas\Escaper\EscaperInterface;
-use Laminas\I18n\View\Helper\Translate;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 use Laminas\Translator\TranslatorInterface;
-use Laminas\View\Helper\EscapeHtml;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
+
 use function assert;
-use function get_debug_type;
-use function sprintf;
 
 final class BreadcrumbsFactory
 {

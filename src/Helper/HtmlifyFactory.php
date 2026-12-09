@@ -13,14 +13,9 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\Helper;
 
-use Laminas\Escaper\Escaper;
 use Laminas\Escaper\EscaperInterface;
-use Laminas\I18n\Translator\Translator;
-use Laminas\I18n\View\Helper\Translate;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Laminas\Translator\TranslatorInterface;
-use Laminas\View\Helper\EscapeHtml;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Override;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
@@ -32,7 +27,6 @@ final class HtmlifyFactory implements FactoryInterface
     /**
      * Create and return a navigation view helper instance.
      *
-     * @param string            $requestedName
      * @param array<mixed>|null $options
      *
      * @throws ContainerExceptionInterface
@@ -40,8 +34,11 @@ final class HtmlifyFactory implements FactoryInterface
      * @phpcsSuppress SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
      */
     #[Override]
-    public function __invoke(ContainerInterface $container, string $requestedName, array | null $options = null): Htmlify
-    {
+    public function __invoke(
+        ContainerInterface $container,
+        string $requestedName,
+        array | null $options = null,
+    ): Htmlify {
         $translator = null;
 
         if ($container->has(TranslatorInterface::class)) {

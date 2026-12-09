@@ -21,12 +21,10 @@ use Laminas\Permissions\Acl\Role\GenericRole;
 use Laminas\ServiceManager\Exception\ContainerModificationsNotAllowedException;
 use Laminas\ServiceManager\Factory\InvokableFactory;
 use Laminas\ServiceManager\ServiceManager;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Laminas\View\ConfigProvider as LaminasViewConfigProvider;
 use Mezzio\Helper\ServerUrlHelper as BaseServerUrlHelper;
 use Mezzio\Helper\UrlHelper as BaseUrlHelper;
-use Mezzio\LaminasView\HelperPluginManagerFactory;
-use Mezzio\LaminasView\LaminasViewRenderer;
-use Mezzio\LaminasView\LaminasViewRendererFactory;
+use Mezzio\LaminasView\ConfigProvider as MezzioLaminasViewConfigProvider;
 use Mezzio\LaminasView\ServerUrlHelper;
 use Mezzio\LaminasView\UrlHelper;
 use Mezzio\Router\Route;
@@ -44,7 +42,6 @@ use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementFactory;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyFactory;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\NavigationFactory;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ServerUrlHelperFactory;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\UrlHelperFactory;
 use Mimmi20\Mezzio\Navigation\Navigation;
@@ -154,8 +151,6 @@ abstract class AbstractTestCase extends TestCase
                 ],
                 'view_helpers' => [
                     'aliases' => [
-                        'navigation' => \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation::class,
-                        'Navigation' => Navigation::class,
                         BaseServerUrlHelper::class => ServerUrlHelper::class,
                         'serverurl' => ServerUrlHelper::class,
                         'serverUrl' => ServerUrlHelper::class,
@@ -165,7 +160,6 @@ abstract class AbstractTestCase extends TestCase
                         'Url' => UrlHelper::class,
                     ],
                     'factories' => [
-                        Navigation::class => NavigationFactory::class,
                         UrlHelper::class => UrlHelperFactory::class,
                         ServerUrlHelper::class => ServerUrlHelperFactory::class,
                     ],
@@ -181,8 +175,8 @@ abstract class AbstractTestCase extends TestCase
                 ],
             ],
         );
-        $sm->setFactory(ViewHelperPluginManager::class, HelperPluginManagerFactory::class);
-        $sm->setFactory(LaminasViewRenderer::class, LaminasViewRendererFactory::class);
+        $sm->configure((new LaminasViewConfigProvider())->getDependencies());
+        $sm->configure((new MezzioLaminasViewConfigProvider())->getDependencies());
         $sm->setFactory(BaseServerUrlHelper::class, InvokableFactory::class);
 
         // setup containers from config

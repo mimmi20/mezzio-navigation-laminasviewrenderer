@@ -13,11 +13,11 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
+use Laminas\Escaper\EscaperInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
+use Laminas\View\Helper\Doctype;
 use Laminas\View\Helper\HeadLink;
-use Laminas\View\Renderer\PhpRenderer;
-use Laminas\View\Renderer\RendererInterface;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
@@ -63,9 +63,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -103,9 +101,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -159,9 +155,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -202,9 +196,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -249,9 +241,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -301,9 +291,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -331,49 +319,6 @@ final class LinksTest extends TestCase
 
         self::assertSame($auth, $helper->getAuthorization());
         self::assertTrue($helper->hasAuthorization());
-    }
-
-    /** @throws Exception */
-    public function testSetView(): void
-    {
-        $view = self::createStub(RendererInterface::class);
-
-        $htmlify = $this->createMock(HtmlifyInterface::class);
-        $htmlify->expects(self::never())
-            ->method('toHtml');
-
-        $containerParser = $this->createMock(ContainerParserInterface::class);
-        $containerParser->expects(self::never())
-            ->method('parseContainer');
-
-        $rootFinder = $this->createMock(FindRootInterface::class);
-        $rootFinder->expects(self::never())
-            ->method('setRoot');
-        $rootFinder->expects(self::never())
-            ->method('find');
-
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
-
-        $converter = $this->createMock(ConvertToPagesInterface::class);
-        $converter->expects(self::never())
-            ->method('convert');
-
-        $helper = new Links(
-            htmlify: $htmlify,
-            containerParser: $containerParser,
-            convertToPages: $converter,
-            rootFinder: $rootFinder,
-            headLink: $headLink,
-        );
-
-        self::assertNull($helper->getView());
-
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        self::assertSame($view, $helper->getView());
     }
 
     /**
@@ -414,9 +359,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -467,9 +410,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -515,9 +456,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -602,9 +541,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -691,9 +628,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -708,15 +643,6 @@ final class LinksTest extends TestCase
         );
 
         $helper->setContainer($name);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         assert(
             $page instanceof PageInterface,
@@ -746,9 +672,7 @@ final class LinksTest extends TestCase
         $rootFinder->expects(self::never())
             ->method('find');
 
-        $headLink = $this->createMock(HeadLink::class);
-        $headLink->expects(self::never())
-            ->method('__invoke');
+        $headLink = $this->createHeadLinkNeverRendering();
 
         $converter = $this->createMock(ConvertToPagesInterface::class);
         $converter->expects(self::never())
@@ -771,5 +695,15 @@ final class LinksTest extends TestCase
         $helper->setIndent('    ');
 
         self::assertSame('    ', $helper->getIndent());
+    }
+
+    /** @throws Exception */
+    private function createHeadLinkNeverRendering(): HeadLink
+    {
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method(self::anything());
+
+        return new HeadLink($escaper, new Doctype());
     }
 }

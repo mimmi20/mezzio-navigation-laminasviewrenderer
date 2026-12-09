@@ -27,8 +27,8 @@ use Mezzio\LaminasView\ServerUrlHelper;
 use Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Sitemap;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Override;
 use PHPUnit\Framework\Attributes\Group;
@@ -44,7 +44,7 @@ use function sprintf;
 use function trim;
 
 /**
- * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Sitemap
+ * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap
  *
  * phpcs:disable VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable
  * phpcs:disable SlevomatCodingStandard.Variables.DisallowSuperGlobalVariable.DisallowedSuperGlobalVariable

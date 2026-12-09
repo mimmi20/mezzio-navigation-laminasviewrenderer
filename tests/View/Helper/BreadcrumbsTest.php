@@ -13,11 +13,11 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
-use Laminas\I18n\View\Helper\Translate;
+use Laminas\Escaper\EscaperInterface;
+use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
-use Laminas\View\Helper\EscapeHtml;
-use Laminas\View\Renderer\PhpRenderer;
+use Laminas\View\HelperPluginManagerInterface;
 use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
@@ -60,17 +60,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -98,17 +96,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -152,17 +148,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -193,17 +187,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -238,17 +230,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -288,17 +278,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -322,47 +310,6 @@ final class BreadcrumbsTest extends TestCase
 
         self::assertSame($auth, $helper->getAuthorization());
         self::assertTrue($helper->hasAuthorization());
-    }
-
-    /** @throws Exception */
-    public function testSetView(): void
-    {
-        $view = self::createStub(RendererInterface::class);
-
-        $htmlify = $this->createMock(HtmlifyInterface::class);
-        $htmlify->expects(self::never())
-            ->method('toHtml');
-
-        $containerParser = $this->createMock(ContainerParserInterface::class);
-        $containerParser->expects(self::never())
-            ->method('parseContainer');
-
-        $escapePlugin = $this->createMock(EscapeHtml::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
-
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
-
-        $translatePlugin = $this->createMock(Translate::class);
-        $translatePlugin->expects(self::never())
-            ->method('__invoke');
-
-        $helper = new Breadcrumbs(
-            htmlify: $htmlify,
-            containerParser: $containerParser,
-            escaper: $escapePlugin,
-            renderer: $renderer,
-            translator: $translatePlugin,
-        );
-
-        self::assertNull($helper->getView());
-
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        self::assertSame($view, $helper->getView());
     }
 
     /**
@@ -397,17 +344,15 @@ final class BreadcrumbsTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -448,17 +393,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willThrowException(new InvalidArgumentException('test'));
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -494,17 +437,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -579,17 +520,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -627,17 +566,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -669,17 +606,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -711,17 +646,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -786,17 +719,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -807,15 +738,6 @@ final class BreadcrumbsTest extends TestCase
         );
 
         $helper->setContainer($name);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         assert(
             $page instanceof PageInterface,
@@ -875,17 +797,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -896,15 +816,6 @@ final class BreadcrumbsTest extends TestCase
         );
 
         $helper->setContainer($name);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         assert(
             $page instanceof PageInterface,
@@ -933,17 +844,15 @@ final class BreadcrumbsTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -998,17 +907,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1059,17 +966,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willThrowException($exception);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1131,17 +1036,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn(null);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1223,17 +1126,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1303,17 +1204,15 @@ final class BreadcrumbsTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1335,13 +1234,6 @@ final class BreadcrumbsTest extends TestCase
         $helper->setSeparator($seperator);
         $helper->setLinkLast(linkLast: true);
         $helper->setPartial($partial);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         self::assertSame($expected, $helper->renderStraight($name));
     }
@@ -1450,17 +1342,15 @@ final class BreadcrumbsTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1482,14 +1372,6 @@ final class BreadcrumbsTest extends TestCase
         $helper->setLinkLast(linkLast: true);
         $helper->setUseAuthorization();
 
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
         $helper->setMinDepth(0);
 
         self::assertSame($expected, $helper->renderStraight($name));
@@ -1546,17 +1428,15 @@ final class BreadcrumbsTest extends TestCase
             ->with($name)
             ->willThrowException($exception);
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1577,14 +1457,6 @@ final class BreadcrumbsTest extends TestCase
         $helper->setLinkLast(linkLast: true);
         $helper->setUseAuthorization();
 
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
         $helper->setMinDepth(0);
 
         try {
@@ -1666,17 +1538,15 @@ final class BreadcrumbsTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
@@ -1697,14 +1567,6 @@ final class BreadcrumbsTest extends TestCase
         $helper->setLinkLast(linkLast: true);
         $helper->setUseAuthorization();
 
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
         $helper->setMinDepth(0);
 
         try {
@@ -1787,18 +1649,16 @@ final class BreadcrumbsTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtml::class);
+        $escapePlugin = $this->createMock(EscaperInterface::class);
         $escapePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::once())
-            ->method('__invoke')
-            ->with($label, null, null)
+            ->method('translate')
+            ->with($label, TranslatorInterface::DEFAULT_TEXT_DOMAIN)
             ->willThrowException($exception);
 
         $helper = new Breadcrumbs(
@@ -1820,14 +1680,6 @@ final class BreadcrumbsTest extends TestCase
         $helper->setLinkLast(linkLast: false);
         $helper->setUseAuthorization();
 
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
         $helper->setMinDepth(0);
 
         try {
@@ -1835,11 +1687,21 @@ final class BreadcrumbsTest extends TestCase
 
             self::fail('Exception expected');
         } catch (Throwable $e) {
-            self::assertInstanceOf(RuntimeException::class, $e);
-
-            self::assertSame('test', $e->getMessage());
-            self::assertSame(0, $e->getCode());
-            self::assertSame($exception, $e->getPrevious());
+            self::assertSame($exception, $e);
         }
+    }
+
+    /** @throws Exception */
+    private function createLaminasViewRendererNeverRendering(): LaminasViewRenderer
+    {
+        $renderer = $this->createMock(RendererInterface::class);
+        $renderer->expects(self::never())
+            ->method('render');
+
+        $helpers = $this->createMock(HelperPluginManagerInterface::class);
+        $helpers->expects(self::never())
+            ->method('get');
+
+        return new LaminasViewRenderer($renderer, $helpers, null);
     }
 }

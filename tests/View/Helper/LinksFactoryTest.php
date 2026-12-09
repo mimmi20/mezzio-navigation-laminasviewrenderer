@@ -14,7 +14,10 @@ declare(strict_types = 1);
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
+use Laminas\ServiceManager\ServiceManager;
+use Laminas\View\Helper\Doctype;
 use Laminas\View\Helper\HeadLink;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
@@ -23,6 +26,7 @@ use Mimmi20\Mezzio\Navigation\LaminasView\Helper\FindRootInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Links;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
@@ -39,14 +43,16 @@ final class LinksFactoryTest extends TestCase
         $htmlify         = self::createStub(HtmlifyInterface::class);
         $rootFinder      = self::createStub(FindRootInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $headLink        = self::createStub(HeadLink::class);
+        $doctype         = new Doctype();
+        $headLink        = new HeadLink(self::createStub(EscaperInterface::class), $doctype);
         $converter       = self::createStub(ConvertToPagesInterface::class);
 
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('get')
-            ->with(HeadLink::class)
-            ->willReturn($headLink);
+        $viewHelperPluginManager = new ViewHelperPluginManager(
+            new ServiceManager(),
+            [
+                'services' => [HeadLink::class => $headLink],
+            ],
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
         $matcher   = self::exactly(5);
@@ -99,6 +105,7 @@ final class LinksFactoryTest extends TestCase
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting('zend.assertions', '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);

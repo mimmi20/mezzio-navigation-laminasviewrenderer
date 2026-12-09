@@ -13,12 +13,12 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
+use Laminas\Escaper\EscaperInterface;
 use Laminas\View\Exception\ExceptionInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
 use Laminas\View\Helper\EscapeHtmlAttr;
-use Laminas\View\Helper\Escaper\AbstractHelper;
-use Laminas\View\Renderer\PhpRenderer;
+use Laminas\View\HelperPluginManagerInterface;
 use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
@@ -60,13 +60,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -93,13 +93,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -142,13 +142,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -178,13 +178,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -218,13 +218,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -263,13 +263,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -292,42 +292,6 @@ final class MenuTest extends TestCase
 
         self::assertSame($auth, $helper->getAuthorization());
         self::assertTrue($helper->hasAuthorization());
-    }
-
-    /** @throws Exception */
-    public function testSetView(): void
-    {
-        $view = self::createStub(RendererInterface::class);
-
-        $htmlify = $this->createMock(HtmlifyInterface::class);
-        $htmlify->expects(self::never())
-            ->method('toHtml');
-
-        $containerParser = $this->createMock(ContainerParserInterface::class);
-        $containerParser->expects(self::never())
-            ->method('parseContainer');
-
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
-
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
-
-        $helper = new Menu(
-            htmlify: $htmlify,
-            containerParser: $containerParser,
-            escaper: $escapePlugin,
-            renderer: $renderer,
-        );
-
-        self::assertNull($helper->getView());
-
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        self::assertSame($view, $helper->getView());
     }
 
     /**
@@ -362,13 +326,13 @@ final class MenuTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -410,13 +374,13 @@ final class MenuTest extends TestCase
             ->method('parseContainer')
             ->willThrowException($exception);
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -451,13 +415,13 @@ final class MenuTest extends TestCase
             ->with($name)
             ->willThrowException(new InvalidArgumentException('test'));
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -492,13 +456,13 @@ final class MenuTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -571,13 +535,13 @@ final class MenuTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -658,13 +622,13 @@ final class MenuTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -674,15 +638,6 @@ final class MenuTest extends TestCase
         );
 
         $helper->setContainer($name);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         assert(
             $page instanceof PageInterface,
@@ -747,13 +702,13 @@ final class MenuTest extends TestCase
             ->with($name)
             ->willReturn($container);
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -763,15 +718,6 @@ final class MenuTest extends TestCase
         );
 
         $helper->setContainer($name);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         assert(
             $page instanceof PageInterface,
@@ -800,13 +746,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -837,13 +783,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -870,13 +816,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -903,13 +849,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -936,13 +882,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -973,13 +919,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -1006,13 +952,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -1039,13 +985,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -1072,13 +1018,13 @@ final class MenuTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -1147,13 +1093,13 @@ final class MenuTest extends TestCase
             ->with($name)
             ->willThrowException($exception);
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $escapePlugin->expects(self::never())
-            ->method('__invoke');
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -1166,15 +1112,6 @@ final class MenuTest extends TestCase
 
         assert($auth instanceof AuthorizationInterface);
         $helper->setAuthorization($auth);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         try {
             $helper->renderMenu(
@@ -1258,20 +1195,18 @@ final class MenuTest extends TestCase
                 },
             );
 
-        $escapePlugin = $this->createMock(EscapeHtmlAttr::class);
-        $matcher      = self::exactly(2);
-        $escapePlugin->expects($matcher)
-            ->method('__invoke')
+        $escaper = $this->createMock(EscaperInterface::class);
+        $matcher = self::exactly(2);
+        $escaper->expects($matcher)
+            ->method('escapeHtmlAttr')
             ->willReturnCallback(
-                static function (string $value, int $recurse = AbstractHelper::RECURSE_NONE) use ($matcher, $ulClass): string {
+                static function (string $value) use ($matcher, $ulClass): string {
                     $invocation = $matcher->numberOfInvocations();
 
                     match ($invocation) {
                         1 => self::assertSame($ulClass, $value, (string) $invocation),
                         default => self::assertSame('li-active li-class', $value, (string) $invocation),
                     };
-
-                    self::assertSame(0, $recurse, (string) $invocation);
 
                     return match ($invocation) {
                         1 => 'ul-class-escaped',
@@ -1280,9 +1215,9 @@ final class MenuTest extends TestCase
                 },
             );
 
-        $renderer = $this->createMock(LaminasViewRenderer::class);
-        $renderer->expects(self::never())
-            ->method('render');
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
 
         $helper = new Menu(
             htmlify: $htmlify,
@@ -1295,15 +1230,6 @@ final class MenuTest extends TestCase
 
         assert($auth instanceof AuthorizationInterface);
         $helper->setAuthorization($auth);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         try {
             $helper->renderMenu(
@@ -1319,5 +1245,19 @@ final class MenuTest extends TestCase
             self::assertSame(0, $e->getCode());
             self::assertSame($exception, $e->getPrevious());
         }
+    }
+
+    /** @throws Exception */
+    private function createLaminasViewRendererNeverRendering(): LaminasViewRenderer
+    {
+        $renderer = $this->createMock(RendererInterface::class);
+        $renderer->expects(self::never())
+            ->method('render');
+
+        $helpers = $this->createMock(HelperPluginManagerInterface::class);
+        $helpers->expects(self::never())
+            ->method('get');
+
+        return new LaminasViewRenderer($renderer, $helpers, null);
     }
 }

@@ -15,11 +15,9 @@ namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
-use Laminas\I18n\View\Helper\Translate;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Exception;
-use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\Model\ModelInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
@@ -27,6 +25,7 @@ use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
+
 use function array_key_exists;
 use function array_merge;
 use function array_reverse;
@@ -202,7 +201,10 @@ abstract class AbstractBreadcrumbs extends AbstractHelper implements Breadcrumbs
             $label = (string) $active->getLabel();
 
             if ($this->translator instanceof TranslatorInterface) {
-                $label = $this->translator->translate($label, $active->getTextDomain() ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN);
+                $label = $this->translator->translate(
+                    $label,
+                    $active->getTextDomain() ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN,
+                );
             }
 
             $label = $this->escaper->escapeHtml($label);

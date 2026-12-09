@@ -13,16 +13,13 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\Helper;
 
-use Laminas\Escaper\Escaper;
 use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
-use Laminas\I18n\Translator\Translator;
 use Laminas\Translator\TranslatorInterface;
-use Laminas\View\Exception\InvalidArgumentException;
-use Laminas\View\Helper\EscapeHtml;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
 use stdClass;
+use ValueError;
 
 use function array_diff_key;
 use function array_filter;
@@ -36,6 +33,7 @@ use function is_string;
 use function mb_strrpos;
 use function mb_strtolower;
 use function mb_substr;
+use function sprintf;
 use function trim;
 
 final readonly class Htmlify implements HtmlifyInterface
@@ -75,16 +73,22 @@ final readonly class Htmlify implements HtmlifyInterface
         $label = (string) $page->getLabel();
         $title = $page->getTitle();
 
-        if ($this->translator instanceof Translator) {
+        if ($this->translator instanceof TranslatorInterface) {
             $textDomain = $page->getTextDomain();
             assert($textDomain === null || is_string($textDomain));
 
             if (!empty($label)) {
-                $label = $this->translator->translate($label, $textDomain ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN);
+                $label = $this->translator->translate(
+                    $label,
+                    $textDomain ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN,
+                );
             }
 
             if (!empty($title)) {
-                $title = $this->translator->translate($title, $textDomain ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN);
+                $title = $this->translator->translate(
+                    $title,
+                    $textDomain ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN,
+                );
             }
         }
 
@@ -122,11 +126,11 @@ final readonly class Htmlify implements HtmlifyInterface
         if (array_key_exists('id', $attributes) && is_string($attributes['id'])) {
             try {
                 $attributes['id'] = $this->normalizeId($prefix, $attributes['id']);
-            } catch (\ValueError $e) {
+            } catch (ValueError $e) {
                 throw new RuntimeException(
                     sprintf('normalizing the id %s with prefix %s failed', $attributes['id'], $prefix),
                     0,
-                    $e
+                    $e,
                 );
             }
         }
@@ -146,7 +150,7 @@ final readonly class Htmlify implements HtmlifyInterface
     /**
      * Normalize an ID
      *
-     * @throws \ValueError
+     * @throws ValueError
      */
     private function normalizeId(string $prefix, string $value): string
     {

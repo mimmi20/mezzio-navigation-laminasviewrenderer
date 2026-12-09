@@ -29,8 +29,8 @@ use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ConvertToPagesInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\FindRootInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Links;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Mimmi20\Mezzio\Navigation\Page\Uri;
@@ -51,7 +51,7 @@ use function str_replace;
 use const PHP_EOL;
 
 /**
- * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Links
+ * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Links
  */
 #[Group(name: 'Compare')]
 #[Group(name: 'Laminas_View')]
@@ -61,7 +61,7 @@ final class LinksTest extends AbstractTestCase
     /**
      * View helper
      *
-     * @var Navigation\Links
+     * @var Links
      */
     private ViewHelperInterface $helper;
 
@@ -101,8 +101,6 @@ final class LinksTest extends AbstractTestCase
             ),
         );
 
-        assert($headLinkHelper->getView() !== null, 'View was not set into Headlink Helper');
-
         $htmlify         = $this->serviceManager->get(HtmlifyInterface::class);
         $containerParser = $this->serviceManager->get(ContainerParserInterface::class);
         $findRoot        = $this->serviceManager->get(FindRootInterface::class);
@@ -114,7 +112,7 @@ final class LinksTest extends AbstractTestCase
         assert($converter instanceof ConvertToPagesInterface);
 
         // create helper
-        $this->helper = new Navigation\Links(
+        $this->helper = new Links(
             htmlify: $htmlify,
             containerParser: $containerParser,
             convertToPages: $converter,
@@ -930,8 +928,8 @@ final class LinksTest extends AbstractTestCase
      */
     public function testRenderFlagBitwiseOr(): void
     {
-        $newFlag = Navigation\Links::RENDER_NEXT
-            | Navigation\Links::RENDER_PREV;
+        $newFlag = Links::RENDER_NEXT
+            | Links::RENDER_PREV;
         $this->helper->setRenderFlag($newFlag);
         $active = $this->helper->findOneByLabel('Page 1.1');
 
@@ -961,8 +959,8 @@ final class LinksTest extends AbstractTestCase
 
         self::assertInstanceOf(PageInterface::class, $active);
 
-        $newFlag = Navigation\Links::RENDER_NEXT
-            | Navigation\Links::RENDER_PREV;
+        $newFlag = Links::RENDER_NEXT
+            | Links::RENDER_PREV;
         $this->helper->setRenderFlag($newFlag);
         $this->helper->setIndent('  ');
         $active->setActive(active: true);
@@ -988,7 +986,7 @@ final class LinksTest extends AbstractTestCase
         $this->helper->setMaxDepth(1);
         // level 2
         $this->helper->findOneByLabel('Page 2.3.3')->setActive();
-        $flag = Navigation\Links::RENDER_NEXT;
+        $flag = Links::RENDER_NEXT;
 
         $expected = '<link href="page2&#x2F;page2_3&#x2F;page2_3_1" rel="next" title="Page&#x20;2.3.1">';
         $actual   = $this->helper->setRenderFlag($flag)->render();
@@ -1008,7 +1006,7 @@ final class LinksTest extends AbstractTestCase
         $this->helper->setMinDepth(2);
         // level 1
         $this->helper->findOneByLabel('Page 2.3')->setActive();
-        $flag = Navigation\Links::RENDER_NEXT;
+        $flag = Links::RENDER_NEXT;
 
         $expected = '';
         $actual   = $this->helper->setRenderFlag($flag)->render();
@@ -1035,21 +1033,21 @@ final class LinksTest extends AbstractTestCase
     private function getFlags(): array
     {
         return [
-            Navigation\Links::RENDER_ALTERNATE => 'alternate',
-            Navigation\Links::RENDER_STYLESHEET => 'stylesheet',
-            Navigation\Links::RENDER_START => 'start',
-            Navigation\Links::RENDER_NEXT => 'next',
-            Navigation\Links::RENDER_PREV => 'prev',
-            Navigation\Links::RENDER_CONTENTS => 'contents',
-            Navigation\Links::RENDER_INDEX => 'index',
-            Navigation\Links::RENDER_GLOSSARY => 'glossary',
-            Navigation\Links::RENDER_CHAPTER => 'chapter',
-            Navigation\Links::RENDER_SECTION => 'section',
-            Navigation\Links::RENDER_SUBSECTION => 'subsection',
-            Navigation\Links::RENDER_APPENDIX => 'appendix',
-            Navigation\Links::RENDER_HELP => 'help',
-            Navigation\Links::RENDER_BOOKMARK => 'bookmark',
-            Navigation\Links::RENDER_CUSTOM => 'canonical',
+            Links::RENDER_ALTERNATE => 'alternate',
+            Links::RENDER_STYLESHEET => 'stylesheet',
+            Links::RENDER_START => 'start',
+            Links::RENDER_NEXT => 'next',
+            Links::RENDER_PREV => 'prev',
+            Links::RENDER_CONTENTS => 'contents',
+            Links::RENDER_INDEX => 'index',
+            Links::RENDER_GLOSSARY => 'glossary',
+            Links::RENDER_CHAPTER => 'chapter',
+            Links::RENDER_SECTION => 'section',
+            Links::RENDER_SUBSECTION => 'subsection',
+            Links::RENDER_APPENDIX => 'appendix',
+            Links::RENDER_HELP => 'help',
+            Links::RENDER_BOOKMARK => 'bookmark',
+            Links::RENDER_CUSTOM => 'canonical',
         ];
     }
 }

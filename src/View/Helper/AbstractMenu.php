@@ -26,6 +26,7 @@ use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
 use RecursiveIteratorIterator;
 use Throwable;
+
 use function array_key_exists;
 use function array_merge;
 use function assert;
@@ -40,6 +41,7 @@ use function is_string;
 use function rtrim;
 use function sprintf;
 use function str_repeat;
+
 use const PHP_EOL;
 
 /**
