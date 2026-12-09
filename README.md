@@ -40,12 +40,19 @@ The helpers can also be called directly, without the `navigation()` proxy:
 `$this->menu('default')`, `$this->breadcrumbs('default')`, `$this->links('default')`
 and `$this->sitemap('default')`.
 
-> ### Upgrading: the helper classes moved
+> ### Upgrading
 >
-> The `Breadcrumbs`, `Links`, `Menu` and `Sitemap` helpers and their interfaces moved
-> from the namespace `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation`
-> to `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper`. The `navigation()` proxy
-> helper and its plugin manager (`View\Helper\Navigation\PluginManager`) are unchanged.
+> - The `Breadcrumbs`, `Links`, `Menu` and `Sitemap` helpers and their interfaces moved
+>   from the namespace `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation`
+>   to `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper`.
+> - The `navigation()` proxy helper keeps its name and namespace, but its plugin manager
+>   `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager`
+>   is now built on laminas-servicemanager 4: its constructor requires a container
+>   (`new PluginManager($container, $config)`), and it no longer extends
+>   `Laminas\View\HelperPluginManager`.
+> - `Navigation::setPluginManager()` only accepts this plugin manager; a
+>   `Laminas\View\HelperPluginManager` is no longer supported.
+> - `setView()` was removed from the helpers.
 
 ## Using multiple navigations
 
