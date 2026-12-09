@@ -13,9 +13,10 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
-use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 use Laminas\Translator\TranslatorInterface;
+use Laminas\View\Helper\EscapeHtml;
+use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
@@ -35,6 +36,9 @@ final class BreadcrumbsFactory
     {
         assert($container instanceof ServiceLocatorInterface);
 
+        $plugin = $container->get(ViewHelperPluginManager::class);
+        assert($plugin instanceof ViewHelperPluginManager);
+
         $translator = null;
 
         if ($container->has(TranslatorInterface::class)) {
@@ -45,12 +49,12 @@ final class BreadcrumbsFactory
 
         $htmlify         = $container->get(HtmlifyInterface::class);
         $containerParser = $container->get(ContainerParserInterface::class);
-        $escapeHtml      = $container->get(EscaperInterface::class);
+        $escapeHtml      = $plugin->get(EscapeHtml::class);
         $renderer        = $container->get(LaminasViewRenderer::class);
 
         assert($htmlify instanceof HtmlifyInterface);
         assert($containerParser instanceof ContainerParserInterface);
-        assert($escapeHtml instanceof EscaperInterface);
+        assert($escapeHtml instanceof EscapeHtml);
         assert($renderer instanceof LaminasViewRenderer);
 
         return new Breadcrumbs(

@@ -31,19 +31,21 @@ Calling the view helper for menus in your layout script:
 <!-- ... -->
 
 <body>
-    <?= $this->menu('default') ?>
+    <?= $this->navigation('default')->menu() ?>
 </body>
 <!-- ... -->
 ```
 
-> ### Upgrading: the `navigation()` proxy helper was removed
+The helpers can also be called directly, without the `navigation()` proxy:
+`$this->menu('default')`, `$this->breadcrumbs('default')`, `$this->links('default')`
+and `$this->sitemap('default')`.
+
+> ### Upgrading: the helper classes moved
 >
-> The `navigation()` proxy helper (and its plugin manager) no longer exists. Call
-> the helpers directly instead: `$this->navigation('default')->menu()` becomes
-> `$this->menu('default')`, and the same applies to `breadcrumbs()`, `links()`
-> and `sitemap()`. The helper classes moved from the namespace
-> `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation` to
-> `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper`.
+> The `Breadcrumbs`, `Links`, `Menu` and `Sitemap` helpers and their interfaces moved
+> from the namespace `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation`
+> to `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper`. The `navigation()` proxy
+> helper and its plugin manager (`View\Helper\Navigation\PluginManager`) are unchanged.
 
 ## Using multiple navigations
 
@@ -139,7 +141,7 @@ The following example demonstrates rendering the navigation menus for the named
 The navigation helpers are used for rendering navigational elements from
 [`Mimmi20\Mezzio\Navigation\Navigation`](../containers.md) instances.
 
-There are 4 built-in helpers:
+There are 5 built-in helpers:
 
 - Breadcrumbs, used for rendering the path to the currently
   active page.
@@ -148,6 +150,8 @@ There are 4 built-in helpers:
 - Menu, used for rendering menus.
 - Sitemap, used for rendering sitemaps conforming to the
   [Sitemaps XML format](http://www.sitemaps.org/protocol.php).
+- Navigation, used for proxying calls to other navigational
+  helpers.
 
 All built-in helpers implement the interface `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface`, which
 adds integration with
@@ -230,6 +234,9 @@ included when rendering.
 
 If a page is not accepted by Authorization, any descendant page will also be excluded from
 rendering.
+
+The [proxy helper](#navigation-proxy) will inject its own Authorization and roles to the helper
+it proxies to if the proxied helper doesn't already have any.
 
 The examples below all show how Authorization affects rendering.
 
@@ -407,6 +414,49 @@ return [
     /* ... */
 ];
 ```
+
+## Navigation Proxy
+
+The `navigation()` helper is a proxy helper that relays calls to other
+navigational helpers. It can be considered an entry point to all
+navigation-related view tasks.
+
+The `Navigation` helper retrieves the helpers it proxies to from the plugin
+manager `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager`.
+It knows `breadcrumbs`, `links`, `menu` and `sitemap` by default. Custom helpers
+implementing `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface`
+can be added with the `navigation_helpers` key of the application configuration:
+
+```php
+return [
+    'navigation_helpers' => [
+        'aliases' => [
+            'myMenu' => MyMenu::class,
+        ],
+        'factories' => [
+            MyMenu::class => MyMenuFactory::class,
+        ],
+    ],
+];
+```
+
+When proxying to other helpers, the `Navigation` helper can inject its
+container, Authorization and roles. This means that you won't
+have to explicitly set all three in all navigational helpers, nor resort to
+injecting by means of static methods.
+
+### Methods
+
+| Method signature                                                          | Description                                                                                                                                                                            |
+|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `findHelper(string $proxy, bool $strict = true) : ViewHelperInterface\|null` | Finds the given helper, verifies that it is a navigational helper, and injects the current container, Authorization and roles. If `$strict` is `true`, the method raises an exception when unable to find a valid helper; otherwise it returns `null`. |
+| `getInjectContainer() : bool`                                             | Retrieve the flag indicating whether or not to inject the current container into proxied helpers; default is `true`.                                                                  |
+| `setInjectContainer(bool $injectContainer = true) : static`               | Set the flag indicating whether or not to inject the current container into proxied helpers.                                                                                          |
+| `getInjectAuthorization() : bool`                                         | Retrieve the flag indicating whether or not to inject Authorization and role instances into proxied helpers; default is `true`.                                                       |
+| `setInjectAuthorization(bool $injectAuthorization = true) : void`         | Set the flag indicating whether or not to inject Authorization and role instances into proxied helpers.                                                                               |
+| `getDefaultProxy() : string`                                              | Retrieve the default proxy helper to delegate to when rendering; defaults to `menu`.                                                                                                  |
+| `setDefaultProxy(string $proxy) : void`                                   | Set the default proxy helper to delegate to when rendering.                                                                                                                           |
+| `render(ContainerInterface\|string\|null $container = null) : string`      | Proxies to the render method of the default proxy.                                                                                                                                    |
 
 ## Breadcrumbs
 

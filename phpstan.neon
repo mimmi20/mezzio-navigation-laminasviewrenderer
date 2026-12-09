@@ -92,7 +92,7 @@ parameters:
     function: 97
 
   type_coverage:
-    return_type: 92.7
+    return_type: 94.9
     param_type: 97.2
     property_type: 100
     constant_type: 100

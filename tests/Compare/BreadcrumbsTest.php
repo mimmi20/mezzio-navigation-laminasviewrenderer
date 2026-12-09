@@ -13,10 +13,10 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Compare;
 
-use Laminas\Escaper\EscaperInterface;
 use Laminas\View\Exception\ExceptionInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
+use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
@@ -80,8 +80,8 @@ final class BreadcrumbsTest extends AbstractTestCase
             ),
         );
 
-        $escapeHelper = $this->serviceManager->get(EscaperInterface::class);
-        assert($escapeHelper instanceof EscaperInterface);
+        $escapeHelper = $plugin->get(EscapeHtml::class);
+        assert($escapeHelper instanceof EscapeHtml);
 
         $translator = null;
 

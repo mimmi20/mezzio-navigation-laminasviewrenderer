@@ -17,6 +17,7 @@ use Laminas\Escaper\EscaperInterface;
 use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
+use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\HelperPluginManagerInterface;
 use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
@@ -74,7 +75,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -110,7 +111,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -162,7 +163,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -201,7 +202,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -244,7 +245,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -292,7 +293,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -358,7 +359,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -407,7 +408,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -451,7 +452,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -534,7 +535,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -580,7 +581,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -620,7 +621,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -660,7 +661,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -733,7 +734,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -811,7 +812,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -858,7 +859,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -921,7 +922,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -980,7 +981,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1050,7 +1051,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1140,7 +1141,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1218,7 +1219,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1356,7 +1357,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1442,7 +1443,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1552,7 +1553,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1665,7 +1666,7 @@ final class BreadcrumbsTest extends TestCase
         $helper = new Breadcrumbs(
             htmlify: $htmlify,
             containerParser: $containerParser,
-            escaper: $escapePlugin,
+            escaper: new EscapeHtml($escapePlugin),
             renderer: $renderer,
             translator: $translatePlugin,
         );
@@ -1688,7 +1689,11 @@ final class BreadcrumbsTest extends TestCase
 
             self::fail('Exception expected');
         } catch (Throwable $e) {
-            self::assertSame($exception, $e);
+            self::assertInstanceOf(RuntimeException::class, $e);
+
+            self::assertSame('test', $e->getMessage());
+            self::assertSame(0, $e->getCode());
+            self::assertSame($exception, $e->getPrevious());
         }
     }
 

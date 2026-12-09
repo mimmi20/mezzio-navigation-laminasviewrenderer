@@ -97,6 +97,12 @@ parameters:
 			path: tests/Compare/MenuTest.php
 
 		-
+			message: '#^Parameter \#1 \$config of method Laminas\\ServiceManager\\ServiceManager\:\:configure\(\) expects array\{abstract_factories\?\: array\<class\-string\<Laminas\\ServiceManager\\Factory\\AbstractFactoryInterface\>\|Laminas\\ServiceManager\\Factory\\AbstractFactoryInterface\>, aliases\?\: array\<string, string\>, delegators\?\: array\<string, array\<\(callable\(Psr\\Container\\ContainerInterface, string, callable\(\)\: mixed, array\<mixed\>\|null\)\: mixed\)\|class\-string\<callable\(Psr\\Container\\ContainerInterface, string, callable\(\)\: mixed, array\<mixed\>\|null\)\: mixed&object\>\>\>, factories\?\: array\<string, \(callable\(Psr\\Container\\ContainerInterface, string, array\<mixed\>\|null\)\: mixed\)\|class\-string\<callable\(Psr\\Container\\ContainerInterface, string, array\<mixed\>\|null\)\: mixed&object\>\>, initializers\?\: array\<\(callable\(Psr\\Container\\ContainerInterface, mixed\)\: void\)\|class\-string\<callable\(Psr\\Container\\ContainerInterface, mixed\)\: void&object\>\>, invokables\?\: array\<string, class\-string\>, lazy_services\?\: array\{class_map\?\: array\<string, class\-string\>, proxies_namespace\?\: non\-empty\-string, proxies_target_dir\?\: non\-empty\-string, write_proxy_files\?\: bool\}, services\?\: array\<string, mixed\>, \.\.\., \.\.\.\<string, mixed\>\}, array\{factories\: array\<class\-string, class\-string\>, aliases\: array\<class\-string, class\-string\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Compare/PluginManagerCompatibilityTest.php
+
+		-
 			message: '#^Parameter \#1 \$partial of method Mimmi20\\Mezzio\\Navigation\\LaminasView\\View\\Helper\\AbstractBreadcrumbs\:\:setPartial\(\) expects array\<int, string\>\|Laminas\\View\\Model\\ModelInterface\|string\|null, int given\.$#'
 			identifier: argument.type
 			count: 1

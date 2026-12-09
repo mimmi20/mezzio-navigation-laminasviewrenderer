@@ -13,9 +13,10 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\Helper;
 
-use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Laminas\Translator\TranslatorInterface;
+use Laminas\View\Helper\EscapeHtml;
+use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Override;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
@@ -47,10 +48,13 @@ final class HtmlifyFactory implements FactoryInterface
             assert($translator instanceof TranslatorInterface);
         }
 
-        $escaper = $container->get(EscaperInterface::class);
+        $plugin = $container->get(ViewHelperPluginManager::class);
+        assert($plugin instanceof ViewHelperPluginManager);
+
+        $escaper = $plugin->get(EscapeHtml::class);
         $element = $container->get(HtmlElementInterface::class);
 
-        assert($escaper instanceof EscaperInterface);
+        assert($escaper instanceof EscapeHtml);
         assert($element instanceof HtmlElementInterface);
 
         return new Htmlify($escaper, $element, $translator);

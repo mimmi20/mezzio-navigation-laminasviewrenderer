@@ -13,9 +13,10 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\Helper;
 
-use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Translator\TranslatorInterface;
+use Laminas\View\Exception\InvalidArgumentException;
+use Laminas\View\Helper\EscapeHtml;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
 use stdClass;
@@ -40,7 +41,7 @@ final readonly class Htmlify implements HtmlifyInterface
 {
     /** @throws void */
     public function __construct(
-        private EscaperInterface $escaper,
+        private EscapeHtml $escaper,
         private HtmlElementInterface $htmlElement,
         private TranslatorInterface | null $translator = null,
     ) {
@@ -59,6 +60,7 @@ final readonly class Htmlify implements HtmlifyInterface
      *
      * @return string HTML string
      *
+     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     #[Override]
@@ -118,7 +120,8 @@ final readonly class Htmlify implements HtmlifyInterface
         );
 
         if (!empty($label) && $escapeLabel) {
-            $label = $this->escaper->escapeHtml($label);
+            $label = ($this->escaper)($label);
+            assert(is_string($label));
 
             assert(is_string($label));
         }

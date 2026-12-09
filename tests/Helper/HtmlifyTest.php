@@ -16,6 +16,8 @@ namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Helper;
 use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Translator\TranslatorInterface;
+use Laminas\View\Exception\InvalidArgumentException;
+use Laminas\View\Helper\EscapeHtml;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\Htmlify;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
@@ -29,6 +31,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlify(): void
     {
@@ -125,7 +128,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -134,6 +137,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyTranslatesWithDefaultTextDomainIfPageHasNone(): void
     {
@@ -229,7 +233,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -238,6 +242,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslator(): void
     {
@@ -308,7 +313,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -317,6 +322,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutEscapingLabel(): void
     {
@@ -410,7 +416,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page, escapeLabel: false));
@@ -419,6 +425,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslatorAndEscapingLabel(): void
     {
@@ -486,7 +493,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page, escapeLabel: false));
@@ -495,6 +502,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithClassOnListItem(): void
     {
@@ -589,7 +597,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -601,6 +609,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslatorAndWithClassOnListItem(): void
     {
@@ -669,7 +678,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -681,6 +690,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutHref(): void
     {
@@ -774,7 +784,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -783,6 +793,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslatorAndHref(): void
     {
@@ -850,7 +861,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -859,6 +870,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClasses(): void
     {
@@ -957,7 +969,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -966,6 +978,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClasses2(): void
     {
@@ -1040,7 +1053,7 @@ final class HtmlifyTest extends TestCase
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
         assert($translatePlugin instanceof TranslatorInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -1049,6 +1062,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClasses3(): void
     {
@@ -1116,7 +1130,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -1125,6 +1139,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes(): void
     {
@@ -1193,7 +1208,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -1211,6 +1226,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes2(): void
     {
@@ -1275,7 +1291,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -1294,6 +1310,7 @@ final class HtmlifyTest extends TestCase
     /**
      * @throws Exception
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes3(): void
     {
@@ -1359,7 +1376,7 @@ final class HtmlifyTest extends TestCase
 
         assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(

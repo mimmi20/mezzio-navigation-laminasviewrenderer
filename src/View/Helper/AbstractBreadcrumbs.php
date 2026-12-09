@@ -13,11 +13,11 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
-use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Exception;
+use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\Model\ModelInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
@@ -67,7 +67,7 @@ abstract class AbstractBreadcrumbs extends AbstractHelper implements Breadcrumbs
     public function __construct(
         HtmlifyInterface $htmlify,
         ContainerParserInterface $containerParser,
-        private readonly EscaperInterface $escaper,
+        private readonly EscapeHtml $escaper,
         private readonly LaminasViewRenderer $renderer,
         private readonly TranslatorInterface | null $translator = null,
     ) {
@@ -201,13 +201,19 @@ abstract class AbstractBreadcrumbs extends AbstractHelper implements Breadcrumbs
             $label = (string) $active->getLabel();
 
             if ($this->translator instanceof TranslatorInterface) {
-                $label = $this->translator->translate(
-                    $label,
-                    $active->getTextDomain() ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN,
-                );
+                try {
+                    $label = $this->translator->translate(
+                        $label,
+                        $active->getTextDomain() ?? TranslatorInterface::DEFAULT_TEXT_DOMAIN,
+                    );
+                    // @phpstan-ignore catch.neverThrown (TranslatorInterface declares no exceptions, but laminas-i18n's Translator throws when loading messages fails)
+                } catch (RuntimeException $e) {
+                    throw new Exception\RuntimeException($e->getMessage(), $e->getCode(), $e);
+                }
             }
 
-            $label = $this->escaper->escapeHtml($label);
+            $label = ($this->escaper)($label);
+            assert(is_string($label));
             assert(is_string($label));
 
             $html[] = $this->renderBreadcrumbItem(
