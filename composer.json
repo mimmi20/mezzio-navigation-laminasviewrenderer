@@ -62,15 +62,8 @@
     "mezzio/mezzio-authorization-acl": "*"
   },
   "suggest": {
-    "ext-dom": "required to use the Sitemap ViewHelper",
     "ext-intl": "required to use the Translator",
-    "ext-libxml": "required to use the Sitemap ViewHelper",
-    "laminas/laminas-config": "^3.5.0, to provide page configuration (optional, as arrays and Traversables are also allowed)",
-    "laminas/laminas-i18n": "^2.11.0, required to use the Translator",
-    "laminas/laminas-servicemanager": "^3.6.4, to use the navigation factories",
-    "laminas/laminas-uri": "^2.7.1 || ^2.8.0, required to use the Sitemap ViewHelper",
-    "laminas/laminas-validator": "^2.13.5 || ^2.14.0, required to use the Sitemap ViewHelper",
-    "mimmi20/mezzio-generic-authorization": "^1.0.1, to use authrization roles or privileges"
+    "laminas/laminas-config": "^3.5.0, to provide page configuration (optional, as arrays and Traversables are also allowed)"
   },
   "autoload": {
     "psr-4": {

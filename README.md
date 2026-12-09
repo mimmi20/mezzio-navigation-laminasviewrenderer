@@ -31,10 +31,19 @@ Calling the view helper for menus in your layout script:
 <!-- ... -->
 
 <body>
-    <?= $this->navigation('default')->menu() ?>
+    <?= $this->menu('default') ?>
 </body>
 <!-- ... -->
 ```
+
+> ### Upgrading: the `navigation()` proxy helper was removed
+>
+> The `navigation()` proxy helper (and its plugin manager) no longer exists. Call
+> the helpers directly instead: `$this->navigation('default')->menu()` becomes
+> `$this->menu('default')`, and the same applies to `breadcrumbs()`, `links()`
+> and `sitemap()`. The helper classes moved from the namespace
+> `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation` to
+> `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper`.
 
 ## Using multiple navigations
 
@@ -116,11 +125,11 @@ The following example demonstrates rendering the navigation menus for the named
 <!-- ... -->
 
 <body>
-    <?= $this->navigation('Mimmi20\Mezzio\Navigation\Default')->menu() ?>
+    <?= $this->menu('Mimmi20\Mezzio\Navigation\Default') ?>
 
-    <?= $this->navigation('Mimmi20\Mezzio\Navigation\Special')->menu() ?>
+    <?= $this->menu('Mimmi20\Mezzio\Navigation\Special') ?>
 
-    <?= $this->navigation('Mimmi20\Mezzio\Navigation\Sitemap')->menu() ?>
+    <?= $this->menu('Mimmi20\Mezzio\Navigation\Sitemap') ?>
 </body>
 <!-- ... -->
 ```
@@ -130,7 +139,7 @@ The following example demonstrates rendering the navigation menus for the named
 The navigation helpers are used for rendering navigational elements from
 [`Mimmi20\Mezzio\Navigation\Navigation`](../containers.md) instances.
 
-There are 5 built-in helpers:
+There are 4 built-in helpers:
 
 - Breadcrumbs, used for rendering the path to the currently
   active page.
@@ -139,14 +148,11 @@ There are 5 built-in helpers:
 - Menu, used for rendering menus.
 - Sitemap, used for rendering sitemaps conforming to the
   [Sitemaps XML format](http://www.sitemaps.org/protocol.php).
-- Navigation, used for proxying calls to other navigational
-  helpers.
 
-All built-in helpers implements the interface `Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface`, which
+All built-in helpers implement the interface `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface`, which
 adds integration with
 [laminas-acl](https://docs.laminas.dev/laminas-permissions-acl/) or [laminas-rbac](https://docs.laminas.dev/laminas-permissions-rbac/) and
-[laminas-i18n](https://docs.laminas.dev/laminas-i18n/). This interface `Mimmi20\Mezzio\Navigation\Helper\Navigation\HelperInterface`, which
-defines the following methods:
+[laminas-i18n](https://docs.laminas.dev/laminas-i18n/). This interface defines the following methods:
 
 | Method signature                                                                                     | Description                                                                                               |
 |------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
@@ -191,24 +197,22 @@ Navigation view helpers use the magic method `__call()` to proxy method calls to
 the navigation container that is registered in the view helper.
 
 ```php
-$this->navigation()->addPage([
+$this->menu()->addPage([
     'type' => 'uri',
     'label' => 'New page',
 ]);
 ```
 
-The call above will add a page to the container in the `Navigation` helper.
+The call above will add a page to the container in the `Menu` helper.
 
 ## Translation of labels and titles
 
-The navigation helpers support translation of page labels and titles. You can
-set a translator of type `Laminas\I18n\Translator\TranslatorInterface` in the
-helper using `$helper->setTranslator($translator)`.
+The navigation helpers support translation of page labels and titles. If a
+service named `Laminas\Translator\TranslatorInterface` is registered in the
+container, the helper factories inject it, and labels and titles are translated
+using the page's text domain (or the `default` text domain if the page has none).
 
-If you want to disable translation, use `$helper->setTranslatorEnabled(false)`.
-
-The [proxy helper](navigation.md) will inject its own translator to the helper
-it proxies to if the proxied helper doesn't already have a translator.
+If no translator is registered, labels and titles are rendered as they are.
 
 > ### Sitemaps do not use translation
 >
@@ -219,16 +223,13 @@ it proxies to if the proxied helper doesn't already have a translator.
 
 All navigational view helpers support Authorization.  An object implementing
 `Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface` can be assigned to a helper instance with
-`$helper->setAuthorization($authorization)`, and role with `$helper->setRole('member')`. If an
+`$helper->setAuthorization($authorization)`, and roles with `$helper->setRoles(['member'])`. If an
 Authorization is used in the helper, the role in the helper must be allowed by the Authorization to
 access a page's `resource` and/or have the page's `privilege` for the page to be
 included when rendering.
 
 If a page is not accepted by Authorization, any descendant page will also be excluded from
 rendering.
-
-The [proxy helper](navigation.md) will inject its own Authorization and role to the helper
-it proxies to if the proxied helper doesn't already have any.
 
 The examples below all show how Authorization affects rendering.
 
@@ -372,11 +373,11 @@ $pages = [
 $container = new Navigation();
 $container->addPages($pages);
 
-// Store the container in the proxy helper:
-$view->plugin('navigation')->setContainer($container);
+// Store the container in a navigation helper, e.g. the menu helper:
+$view->plugin('menu')->setContainer($container);
 
 // ...or simply:
-$view->navigation($container);
+$view->menu($container);
 ```
 
 In addition to the container above, the following router setup is added to the
@@ -406,35 +407,6 @@ return [
     /* ... */
 ];
 ```
-
-## Navigation Proxy
-
-The `navigation()` helper is a proxy helper that relays calls to other
-navigational helpers. It can be considered an entry point to all
-navigation-related view tasks.
-
-The `Navigation` helper finds other helpers that implement
-`Mimmi20\Mezzio\Navigation\Helper\Navigation\HelperInterface`, which means custom view helpers
-can also be proxied.  This would, however, require that the custom helper path
-is added to the view.
-
-When proxying to other helpers, the `Navigation` helper can inject its
-container, Authorization and optionally role. This means that you won't
-have to explicitly set all three in all navigational helpers, nor resort to
-injecting by means of static methods.
-
-### Methods
-
-| Method signature                                                               | Description                                                                                                                                                                                                                                                          |
-|--------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `findHelper(string $helper, bool $strict = true) : Navigation\HelperInterface` | Finds the given helper, verifies that it is a navigational helper, and injects the current container, Authorization and role instances,  and translator, if present. If `$strict` is `true`, the method will raise an exception when unable to find a valid helper.  |
-| `getInjectContainer() : bool`                                                  | Retrieve the flag indicating whether or not to inject the current container into proxied helpers; default is `true`.                                                                                                                                                 |
-| `setInjectContainer(bool $flag) : self`                                        | Set the flag indicating whether or not to inject the current container into proxied helpers.                                                                                                                                                                         |
-| `getInjectAuthorization() : bool`                                              | Retrieve the flag indicating whether or not to inject Authorization and role instances into proxied helpers; default is `true`.                                                                                                                                      |
-| `setInjectAuthorization(bool $flag) : self`                                    | Set the flag indicating whether or not to inject Authorization and role instances into proxied helpers.                                                                                                                                                              |
-| `getDefaultProxy() : string`                                                   | Retrieve the default proxy helper to delegate to when rendering; defaults to `menu`.                                                                                                                                                                                 |
-| `setDefaultProxy(string $helper) : self`                                       | Set the default proxy helper to delegate to when rendering.                                                                                                                                                                                                          |
-| `render(ContainerInterface = null)`                                            | Proxies to the render method of the default proxy.                                                                                                                                                                                                                   |
 
 ## Breadcrumbs
 
@@ -480,14 +452,14 @@ This example shows how to render breadcrumbs with default settings.
 In a view script or layout:
 
 ```php
-<?= $this->navigation()->breadcrumbs(); ?>
+<?= $this->breadcrumbs(); ?>
 ```
 
 The call above takes advantage of the magic `__toString()` method, and is
 equivalent to:
 
 ```php
-<?= $this->navigation()->breadcrumbs()->render(); ?>
+<?= $this->breadcrumbs()->render(); ?>
 ```
 
 Output:
@@ -503,7 +475,7 @@ This example shows how to render breadcrumbs with initial indentation.
 Rendering with 8 spaces indentation:
 
 ```php
-<?= $this->navigation()->breadcrumbs()->setIndent(8) ?>
+<?= $this->breadcrumbs()->setIndent(8) ?>
 ```
 
 Output:
@@ -519,7 +491,7 @@ This example shows how to customize breadcrumbs output by specifying multiple op
 In a view script or layout:
 
 ```php
-<?= $this->navigation()->breadcrumbs()
+<?= $this->breadcrumbs()
     ->setLinkLast(true)                   // link last page
     ->setMaxDepth(1)                      // stop at level 1
     ->setSeparator(' ▶' . PHP_EOL);       // cool separator with newline
@@ -536,7 +508,7 @@ Output:
 Setting minimum depth required to render breadcrumbs:
 
 ```php
-<?= $this->navigation()->breadcrumbs()->setMinDepth(10) ?>
+<?= $this->breadcrumbs()->setMinDepth(10) ?>
 ```
 
 Output: Nothing, because the deepest active page is not at level 10 or deeper.
@@ -553,7 +525,7 @@ to the active page to the partial view script.
 In a layout:
 
 ```php
-echo $this->navigation()->breadcrumbs()
+echo $this->breadcrumbs()
     ->setPartial('my-module/partials/breadcrumbs');
 ```
 
@@ -647,23 +619,23 @@ See the example below for more information.
 
 The `LinksInterface` helper defines the following constants:
 
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_ALTERNATE`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_STYLESHEET`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_START`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_NEXT`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_PREV`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_CONTENTS`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_INDEX`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_GLOSSARY`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_COPYRIGHT`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_CHAPTER`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_SECTION`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_SUBSECTION`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_APPENDIX`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_HELP`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_BOOKMARK`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_CUSTOM`
-- `Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface::RENDER_ALL`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_ALTERNATE`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_STYLESHEET`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_START`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_NEXT`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_PREV`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_CONTENTS`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_INDEX`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_GLOSSARY`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_COPYRIGHT`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_CHAPTER`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_SECTION`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_SUBSECTION`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_APPENDIX`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_HELP`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_BOOKMARK`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_CUSTOM`
+- `Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface::RENDER_ALL`
 
 The constants from `RENDER_ALTERNATE` to `RENDER_BOOKMARK` denote standard HTML
 link types.  `RENDER_CUSTOM` denotes non-standard relations specified in pages.
@@ -739,7 +711,7 @@ view helper.
 In a view script or layout:
 
 ```php
-<?= $this->navigation()->links() ?>
+<?= $this->links() ?>
 ```
 
 Output:
@@ -763,9 +735,9 @@ This example shows how to specify which relations to find and render.
 Render only start, next, and prev:
 
 ```php
-use Mimmi20\Mezzio\Navigation\Helper\Navigation\LinksInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\LinksInterface;
 
-$links = $this->navigation()->links();
+$links = $this->links();
 $links->setRenderFlag(LinksInterface::RENDER_START | LinksInterface::RENDER_NEXT | LinksInterface::RENDER_PREV);
 echo $links;
 ```
@@ -858,13 +830,13 @@ view helper. Notice how pages are filtered out based on visibility and Authoriza
 In a view script or layout:
 
 ```php
-<?= $this->navigation()->menu()->render() ?>
+<?= $this->menu()->render() ?>
 ```
 
 Or:
 
 ```php
-<?= $this->navigation()->menu() ?>
+<?= $this->menu() ?>
 ```
 
 Output:
@@ -945,13 +917,12 @@ helper by calling `renderMenu()` directly and specifying options.
 ```php
 <?php
 // render only the 'Community' menu
-$community = $this->navigation()->findOneByLabel('Community');
+$community = $this->menu()->findOneByLabel('Community');
 $options = [
     'indent'  => 16,
     'ulClass' => 'community'
 ];
-echo $this->navigation()
-          ->menu()
+echo $this->menu()
           ->renderMenu($community, $options);
 ?>
 ```
@@ -991,8 +962,7 @@ Calling `renderSubMenu($container, $ulClass, $indent)` is equivalent to calling
 Usage of `renderSubMenu` method:
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->renderSubMenu(null, 'sidebar', 4) ?>
 ```
 
@@ -1015,8 +985,7 @@ The output will be the same if 'FAQ' or 'Foo Server' is active:
 ### Rendering with maximum depth
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->setMaxDepth(1) ?>
 ```
 
@@ -1066,8 +1035,7 @@ Output:
 ### Rendering with minimum depth
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->setMinDepth(1) ?>
 ```
 
@@ -1126,8 +1094,7 @@ Output:
 ### Rendering only the active branch
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->setOnlyActiveBranch(true) ?>
 ```
 
@@ -1160,8 +1127,7 @@ Output:
 ### Rendering only the active branch with minimum depth
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->setOnlyActiveBranch(true)
     ->setMinDepth(1) ?>
 ```
@@ -1190,8 +1156,7 @@ Output:
 ### Rendering only the active branch with maximum depth
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->setOnlyActiveBranch(true)
     ->setMaxDepth(1) ?>
 ```
@@ -1217,8 +1182,7 @@ Output:
 ### Rendering only the active branch with maximum depth and no parents
 
 ```php
-<?= $this->navigation()
-    ->menu()
+<?= $this->menu()
     ->setOnlyActiveBranch(true)
     ->setRenderParents(false)
     ->setMaxDepth(1) ?>
@@ -1250,15 +1214,15 @@ The `renderPartial()`  method will assign the container to the view with the key
 In a layout:
 
 ```php
-$this->navigation()->menu()->setPartial('my-module/partials/menu');
-echo $this->navigation()->menu()->render();
+$this->menu()->setPartial('my-module/partials/menu');
+echo $this->menu()->render();
 ```
 
 In `module/MyModule/view/my-module/partials/menu.phtml`:
 
 ```php
 foreach ($this->container as $page) {
-    echo $this->navigation()->menu()->htmlify($page) . PHP_EOL;
+    echo $this->menu()->htmlify($page) . PHP_EOL;
 }
 ```
 
@@ -1280,10 +1244,10 @@ In a layout:
 
 ```php
 // Set partial
-$this->navigation()->menu()->setPartial('my-module/partials/menu');
+$this->menu()->setPartial('my-module/partials/menu');
 
 // Output menu
-echo $this->navigation()->menu()->renderPartialWithParams(
+echo $this->menu()->renderPartialWithParams(
     [
         'headline' => 'Links',
     ]
@@ -1297,7 +1261,7 @@ In `module/MyModule/view/my-module/partials/menu.phtml`:
 
 <?php
 foreach ($this->container as $page) {
-    echo $this->navigation()->menu()->htmlify($page) . PHP_EOL;
+    echo $this->menu()->htmlify($page) . PHP_EOL;
 }
 ?>
 ```
@@ -1318,21 +1282,21 @@ In a layout:
 
 ```php
 // Set options
-$this->navigation()->menu()
+$this->menu()
     ->setUlClass('my-nav')
     ->setPartial('my-module/partials/menu');
 
 // Output menu
-echo $this->navigation()->menu()->render();
+echo $this->menu()->render();
 ```
 
 In `module/MyModule/view/my-module/partials/menu.phtml`:
 
 ```php
-<div class"<?= $this->navigation()->menu()->getUlClass() ?>">
+<div class"<?= $this->menu()->getUlClass() ?>">
     <?php
     foreach ($this->container as $page) {
-        echo $this->navigation()->menu()->htmlify($page) . PHP_EOL;
+        echo $this->menu()->htmlify($page) . PHP_EOL;
     }
     ?>
 </div>
@@ -1358,8 +1322,8 @@ In `module/MyModule/view/my-module/partials/menu.phtml`:
 
 ```php
 foreach ($this->container as $page) {
-    if ($this->navigation()->accept($page)) {
-        echo $this->navigation()->menu()->htmlify($page) . PHP_EOL;
+    if ($this->menu()->accept($page)) {
+        echo $this->menu()->htmlify($page) . PHP_EOL;
     }
 }
 ```
@@ -1418,8 +1382,7 @@ This example shows how to render an *XML* sitemap based on the setup we did furt
 // In a view script or layout:
 
 // format output
-$this->navigation()
-      ->sitemap()
+$this->sitemap()
       ->setFormatOutput(true); // default is false
 
 // Other possible methods:
@@ -1427,7 +1390,7 @@ $this->navigation()
 // ->setServerUrl('http://my.otherhost.com'); // default is to detect automatically
 
 // print sitemap
-echo $this->navigation()->sitemap();
+echo $this->sitemap();
 ```
 
 Notice how pages that are invisible or pages with Authorization roles incompatible with
@@ -1495,9 +1458,9 @@ the view helper are filtered out:
 Render the sitemap using no Authorization role (should filter out `/community/account`):
 
 ```php
-echo $this->navigation()->sitemap()
+echo $this->sitemap()
     ->setFormatOutput(true)
-    ->setRole();
+    ->setRoles([]);
 ```
 
 Output:
@@ -1561,7 +1524,7 @@ Output:
 Render the sitemap using a maximum depth of 1.
 
 ```php
-echo $this->navigation()->sitemap()
+echo $this->sitemap()
     ->setFormatOutput(true)
     ->setMaxDepth(1);
 ```
