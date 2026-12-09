@@ -21,6 +21,7 @@ use Laminas\View\Helper\EscapeHtmlAttr;
 use Laminas\View\HelperPluginManagerInterface;
 use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
+use Mezzio\Template\Exception\InvalidArgumentException as TemplateInvalidArgumentException;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
@@ -1258,6 +1259,10 @@ final class MenuTest extends TestCase
         $helpers->expects(self::never())
             ->method('get');
 
-        return new LaminasViewRenderer($renderer, $helpers, null);
+        try {
+            return new LaminasViewRenderer($renderer, $helpers, null);
+        } catch (TemplateInvalidArgumentException $e) {
+            self::fail($e->getMessage());
+        }
     }
 }

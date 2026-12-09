@@ -697,7 +697,7 @@ final class LinksTest extends TestCase
         self::assertSame('    ', $helper->getIndent());
     }
 
-    /** @throws Exception */
+    /** @throws void */
     private function createHeadLinkNeverRendering(): HeadLink
     {
         $escaper = $this->createMock(EscaperInterface::class);

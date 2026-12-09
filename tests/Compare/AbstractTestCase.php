@@ -13,12 +13,10 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Compare;
 
-use Laminas\I18n\Translator\Translator;
 use Laminas\Permissions\Acl\Acl;
 use Laminas\Permissions\Acl\Exception\InvalidArgumentException;
 use Laminas\Permissions\Acl\Resource\GenericResource;
 use Laminas\Permissions\Acl\Role\GenericRole;
-use Laminas\ServiceManager\Exception\ContainerModificationsNotAllowedException;
 use Laminas\ServiceManager\Factory\InvokableFactory;
 use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\ConfigProvider as LaminasViewConfigProvider;
@@ -250,69 +248,5 @@ abstract class AbstractTestCase extends TestCase
         $acl->allow('special', 'admin_foo', 'read');
 
         return ['acl' => new LaminasAcl($acl), 'role' => 'special'];
-    }
-
-    /**
-     * Returns translator
-     *
-     * @throws ContainerModificationsNotAllowedException
-     */
-    protected function getTranslator(): Translator
-    {
-        $loader = new TestAsset\ArrayTranslator(
-            [
-                'Page 1' => 'Side 1',
-                'Page 1.1' => 'Side 1.1',
-                'Page 2' => 'Side 2',
-                'Page 2.3' => 'Side 2.3',
-                'Page 2.3.3.1' => 'Side 2.3.3.1',
-                'Home' => 'Hjem',
-                'Go home' => 'Gå hjem',
-            ],
-        );
-
-        $translator = new Translator();
-        $translator->getPluginManager()->setService('default', $loader);
-        $translator->addTranslationFile('default', '');
-
-        return $translator;
-    }
-
-    /**
-     * Returns translator with text domain
-     *
-     * @throws ContainerModificationsNotAllowedException
-     */
-    protected function getTranslatorWithTextDomain(): Translator
-    {
-        $loader1 = new TestAsset\ArrayTranslator(
-            [
-                'Page 1' => 'TextDomain1 1',
-                'Page 1.1' => 'TextDomain1 1.1',
-                'Page 2' => 'TextDomain1 2',
-                'Page 2.3' => 'TextDomain1 2.3',
-                'Page 2.3.3' => 'TextDomain1 2.3.3',
-                'Page 2.3.3.1' => 'TextDomain1 2.3.3.1',
-            ],
-        );
-
-        $loader2 = new TestAsset\ArrayTranslator(
-            [
-                'Page 1' => 'TextDomain2 1',
-                'Page 1.1' => 'TextDomain2 1.1',
-                'Page 2' => 'TextDomain2 2',
-                'Page 2.3' => 'TextDomain2 2.3',
-                'Page 2.3.3' => 'TextDomain2 2.3.3',
-                'Page 2.3.3.1' => 'TextDomain2 2.3.3.1',
-            ],
-        );
-
-        $translator = new Translator();
-        $translator->getPluginManager()->setService('default1', $loader1);
-        $translator->getPluginManager()->setService('default2', $loader2);
-        $translator->addTranslationFile('default1', '', 'LaminasTest_1');
-        $translator->addTranslationFile('default2', '', 'LaminasTest_2');
-
-        return $translator;
     }
 }

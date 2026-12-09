@@ -22,6 +22,7 @@ use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Laminas\View\HelperPluginManagerInterface;
 use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
+use Mezzio\Template\Exception\InvalidArgumentException as TemplateInvalidArgumentException;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
@@ -37,6 +38,7 @@ final class MenuFactoryTest extends TestCase
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
+     * @throws TemplateInvalidArgumentException
      */
     public function testInvocation(): void
     {

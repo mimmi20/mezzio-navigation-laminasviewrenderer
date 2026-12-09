@@ -125,7 +125,8 @@ final class LinksTest extends AbstractTestCase
 
         // disable all active pages
         foreach ($this->helper->findAllByActive(true) as $page) {
-            $page->active = false;
+            assert($page instanceof PageInterface);
+            $page->setActive(active: false);
         }
     }
 
@@ -781,6 +782,42 @@ final class LinksTest extends AbstractTestCase
         } catch (DomainException $e) {
             self::assertStringContainsString('Invalid argument: $rel', $e->getMessage());
         }
+    }
+
+    /**
+     * @throws Exception
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testRenderLinkRendersScalarExtraAttributesAndSkipsOthers(): void
+    {
+        $page = new Uri();
+        $page->setUri('/docs.html');
+        $page->setLabel('Docs');
+        $page->set('type', 'text/html');
+        $page->set('hreflang', 'de');
+        $page->set('charset', 'utf-8');
+        $page->set('lang', 'de-DE');
+        $page->set('media', ['screen' => 'all']);
+
+        $expected = '<link charset="utf-8" href="&#x2F;docs.html" hreflang="de" lang="de-DE" rel="alternate" title="Docs" type="text&#x2F;html">';
+
+        self::assertSame($expected, $this->helper->renderLink($page, 'rel', 'alternate'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testRenderLinkWithoutLabelHasNoTitle(): void
+    {
+        $page = new Uri();
+        $page->setUri('/docs.html');
+
+        $expected = '<link href="&#x2F;docs.html" rev="next">';
+
+        self::assertSame($expected, $this->helper->renderLink($page, 'rev', 'next'));
     }
 
     /**

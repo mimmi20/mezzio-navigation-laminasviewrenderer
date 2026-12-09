@@ -16,7 +16,6 @@ namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Helper;
 use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Translator\TranslatorInterface;
-use Laminas\View\Exception\InvalidArgumentException;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\Htmlify;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
@@ -29,7 +28,6 @@ final class HtmlifyTest extends TestCase
 {
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlify(): void
@@ -135,7 +133,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyTranslatesWithDefaultTextDomainIfPageHasNone(): void
@@ -240,7 +237,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithoutTranslator(): void
@@ -320,7 +316,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithoutEscapingLabel(): void
@@ -423,7 +418,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithoutTranslatorAndEscapingLabel(): void
@@ -500,7 +494,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithClassOnListItem(): void
@@ -607,7 +600,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithoutTranslatorAndWithClassOnListItem(): void
@@ -688,7 +680,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithoutHref(): void
@@ -791,7 +782,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithoutTranslatorAndHref(): void
@@ -868,7 +858,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithArrayOfClasses(): void
@@ -976,7 +965,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithArrayOfClasses2(): void
@@ -1060,7 +1048,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithArrayOfClasses3(): void
@@ -1137,7 +1124,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes(): void
@@ -1224,7 +1210,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes2(): void
@@ -1308,7 +1293,6 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes3(): void

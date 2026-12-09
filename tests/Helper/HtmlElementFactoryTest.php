@@ -14,6 +14,7 @@ declare(strict_types = 1);
 namespace Mimmi20Test\LaminasView\Helper\HtmlElement\Helper;
 
 use Laminas\Escaper\Escaper;
+use Laminas\Escaper\Exception\InvalidArgumentException;
 use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\Helper\HtmlAttributes;
 use Laminas\View\HelperPluginManager;
@@ -31,6 +32,7 @@ final class HtmlElementFactoryTest extends TestCase
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
+     * @throws InvalidArgumentException
      */
     public function testInvocation(): void
     {

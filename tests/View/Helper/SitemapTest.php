@@ -931,7 +931,7 @@ final class SitemapTest extends TestCase
         self::assertSame($container, $helper->getContainer());
     }
 
-    /** @throws Exception */
+    /** @throws void */
     private function createEscaperNeverCalled(): EscaperInterface
     {
         $escaper = $this->createMock(EscaperInterface::class);

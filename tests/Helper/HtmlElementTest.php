@@ -15,6 +15,7 @@ namespace Mimmi20Test\LaminasView\Helper\HtmlElement\Helper;
 
 use JsonException;
 use Laminas\Escaper\Escaper;
+use Laminas\Escaper\Exception\InvalidArgumentException;
 use Laminas\View\Helper\HtmlAttributes;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElement;
 use PHPUnit\Framework\Exception;
@@ -25,6 +26,7 @@ final class HtmlElementTest extends TestCase
     /**
      * @throws Exception
      * @throws JsonException
+     * @throws InvalidArgumentException
      */
     public function testToHtml(): void
     {

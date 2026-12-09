@@ -40,6 +40,8 @@ use function assert;
 use function date_default_timezone_get;
 use function date_default_timezone_set;
 use function get_debug_type;
+use function is_int;
+use function is_string;
 use function sprintf;
 use function trim;
 
@@ -80,15 +82,33 @@ final class SitemapTest extends AbstractTestCase
         $this->originalTimezone = date_default_timezone_get();
         date_default_timezone_set('Europe/Berlin');
 
-        if (isset($_SERVER['SERVER_NAME'])) {
+        if (
+            isset($_SERVER['SERVER_NAME'])
+            && (
+                is_string($_SERVER['SERVER_NAME'])
+                || is_int($_SERVER['SERVER_NAME'])
+            )
+        ) {
             $this->oldServer['SERVER_NAME'] = $_SERVER['SERVER_NAME'];
         }
 
-        if (isset($_SERVER['SERVER_PORT'])) {
+        if (
+            isset($_SERVER['SERVER_PORT'])
+            && (
+                is_string($_SERVER['SERVER_PORT'])
+                || is_int($_SERVER['SERVER_PORT'])
+            )
+        ) {
             $this->oldServer['SERVER_PORT'] = $_SERVER['SERVER_PORT'];
         }
 
-        if (isset($_SERVER['REQUEST_URI'])) {
+        if (
+            isset($_SERVER['REQUEST_URI'])
+            && (
+                is_string($_SERVER['REQUEST_URI'])
+                || is_int($_SERVER['REQUEST_URI'])
+            )
+        ) {
             $this->oldServer['REQUEST_URI'] = $_SERVER['REQUEST_URI'];
         }
 
