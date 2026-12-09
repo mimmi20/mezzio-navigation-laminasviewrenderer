@@ -1709,7 +1709,7 @@ final class BreadcrumbsTest extends TestCase
             ->method('get');
 
         try {
-            return new LaminasViewRenderer($renderer, $helpers, null);
+            return new LaminasViewRenderer($renderer, $helpers, layout: null);
         } catch (TemplateInvalidArgumentException $e) {
             self::fail($e->getMessage());
         }

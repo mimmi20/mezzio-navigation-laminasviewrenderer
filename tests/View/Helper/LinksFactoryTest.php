@@ -105,7 +105,7 @@ final class LinksFactoryTest extends TestCase
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
-    #[RequiresSetting('zend.assertions', '1')]
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);

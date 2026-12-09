@@ -35,7 +35,7 @@ final class PluginManagerFactoryTest extends TestCase
         $container->expects(self::once())
             ->method('has')
             ->with('ServiceListener')
-            ->willReturn(value: true);
+            ->willReturn(true);
         $container->expects(self::never())
             ->method('get');
 

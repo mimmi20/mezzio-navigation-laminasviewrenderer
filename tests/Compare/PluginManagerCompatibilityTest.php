@@ -41,7 +41,7 @@ use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 
 /** @phpstan-import-type ServiceManagerConfiguration from ServiceManager */
-#[Group('Compatibility')]
+#[Group(name: 'Compatibility')]
 final class PluginManagerCompatibilityTest extends TestCase
 {
     use CommonPluginManagerTrait;

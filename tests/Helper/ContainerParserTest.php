@@ -161,7 +161,7 @@ final class ContainerParserTest extends TestCase
     }
 
     /** @throws InvalidArgumentException */
-    #[RequiresSetting('zend.assertions', '1')]
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testParseContainerWithStringDefaultNotFound3(): void
     {
         $serviceLocator = $this->createMock(ContainerInterface::class);

@@ -49,7 +49,7 @@ final class NavigationTest extends TestCase
     /** @throws Exception */
     public function testSetPluginManager(): void
     {
-        $pluginManager = self::createPluginManager();
+        $pluginManager = $this->createPluginManager();
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
@@ -167,7 +167,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = self::createPluginManager();
+        $pluginManager = $this->createPluginManager();
         $helper->setPluginManager($pluginManager);
 
         self::assertNull($helper->findHelper($proxy, strict: false));
@@ -199,7 +199,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = self::createPluginManager();
+        $pluginManager = $this->createPluginManager();
         $helper->setPluginManager($pluginManager);
 
         self::assertNull($helper->findHelper($proxy, strict: false));
@@ -229,7 +229,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = self::createPluginManager(
+        $pluginManager = $this->createPluginManager(
             factories: [Menu::class => static fn (): never => throw $exception],
         );
         $helper->setPluginManager($pluginManager);
@@ -259,7 +259,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = self::createPluginManager(
+        $pluginManager = $this->createPluginManager(
             factories: [Menu::class => static fn (): never => throw $exception],
         );
         $helper->setPluginManager($pluginManager);
@@ -313,15 +313,15 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
 
-        $pluginManager = self::createPluginManager(services: [Menu::class => $menu]);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
         $helper->setContainer($container1);
 
@@ -368,18 +368,18 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setRoles')
             ->with([$role]);
 
-        $pluginManager = self::createPluginManager(services: [Menu::class => $menu]);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
         $helper->setRoles([$role]);
 
@@ -410,11 +410,9 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = self::createPluginManager(
-            factories: [
-                Menu::class => static fn (): never => throw $exception,
-            ],
-        );
+        $pluginManager = $this->createPluginManager(factories: [
+            Menu::class => static fn (): never => throw $exception,
+        ]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -466,19 +464,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('render')
             ->with($container)
             ->willReturn($rendered);
 
-        $pluginManager = self::createPluginManager(services: [Menu::class => $menu]);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         self::assertSame($rendered, $helper->render($container));
@@ -524,19 +522,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('render')
             ->with($container)
             ->willThrowException(new \Laminas\Stdlib\Exception\InvalidArgumentException('test'));
 
-        $pluginManager = self::createPluginManager(services: [Menu::class => $menu]);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -586,19 +584,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('render')
             ->with($container)
             ->willThrowException(new DomainException('test'));
 
-        $pluginManager = self::createPluginManager(services: [Menu::class => $menu]);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -626,11 +624,9 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = self::createPluginManager(
-            factories: [
-                Menu::class => static fn (): never => throw $exception,
-            ],
-        );
+        $pluginManager = $this->createPluginManager(factories: [
+            Menu::class => static fn (): never => throw $exception,
+        ]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -679,19 +675,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('__invoke')
             ->with($arguments)
             ->willReturn($rendered);
 
-        $pluginManager = self::createPluginManager(services: [Menu::class => $menu]);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         self::assertSame($rendered, $helper->{$proxy}($arguments));
@@ -1027,7 +1023,7 @@ final class NavigationTest extends TestCase
         $page->expects(self::once())
             ->method('isVisible')
             ->with(false)
-            ->willReturn(value: false);
+            ->willReturn(false);
         $page->expects(self::never())
             ->method('getResource');
         $page->expects(self::never())
@@ -1181,7 +1177,7 @@ final class NavigationTest extends TestCase
      *
      * @throws void
      */
-    private static function createPluginManager(array $services = [], array $factories = []): PluginManager
+    private function createPluginManager(array $services = [], array $factories = []): PluginManager
     {
         return new PluginManager(
             new ServiceManager(),

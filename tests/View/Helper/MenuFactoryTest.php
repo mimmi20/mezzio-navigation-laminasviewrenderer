@@ -48,7 +48,7 @@ final class MenuFactoryTest extends TestCase
         $renderer        = new LaminasViewRenderer(
             self::createStub(RendererInterface::class),
             self::createStub(HelperPluginManagerInterface::class),
-            null,
+            layout: null,
         );
 
         $viewHelperPluginManager = new ViewHelperPluginManager(
@@ -101,7 +101,7 @@ final class MenuFactoryTest extends TestCase
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
-    #[RequiresSetting('zend.assertions', '1')]
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);
