@@ -11,7 +11,7 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use Laminas\View\Exception;
 use Laminas\View\Helper\HeadLink;
@@ -37,6 +37,7 @@ use function get_debug_type;
 use function in_array;
 use function is_array;
 use function is_iterable;
+use function is_scalar;
 use function is_string;
 use function mb_strlen;
 use function mb_strtolower;
@@ -169,12 +170,11 @@ final class Links extends AbstractHelper implements LinksInterface
     /**
      * Renders the given $page as a link element, with $attrib = $relation
      *
-     * @param PageInterface                       $page     the page to render the link for
-     * @param 'rel'|'rev'                         $attrib   the attribute to use for $type, either 'rel' or 'rev'
-     * @param value-of<LinksInterface::RELATIONS> $relation relation type, muse be one of;
-     *                                alternate, appendix, bookmark, chapter, contents, copyright,
-     *                                glossary, help, home, index, next, prev, section, start, stylesheet,
-     *                                subsection
+     * @param PageInterface $page     the page to render the link for
+     * @param 'rel'|'rev'   $attrib   the attribute to use for $type, either 'rel' or 'rev'
+     * @param string        $relation relation type, e.g. alternate, appendix, bookmark, chapter, contents,
+     *                                copyright, glossary, help, home, index, next, prev, section, start,
+     *                                stylesheet, subsection, or a custom type
      *
      * @throws Exception\DomainException
      */
@@ -194,12 +194,17 @@ final class Links extends AbstractHelper implements LinksInterface
         }
 
         // TODO: add more attribs
-        // http://www.w3.org/TR/html401/struct/links.html#h-12.2
+        // http://www.w3.org/TR/html401/struct/links.html#h-12.3
         $attribs = [
             $attrib => $relation,
             'href' => $href,
-            'title' => $page->getLabel(),
         ];
+
+        $label = $page->getLabel();
+
+        if ($label !== null && $label !== '') {
+            $attribs['title'] = $label;
+        }
 
         $otherAttributes = ['type', 'hreflang', 'charset', 'lang', 'media'];
 
@@ -210,14 +215,16 @@ final class Links extends AbstractHelper implements LinksInterface
                 continue;
             }
 
-            if ($otherAttributeValue === null) {
+            if (!is_scalar($otherAttributeValue)) {
                 continue;
             }
 
             $attribs[$otherAttribute] = $otherAttributeValue;
         }
 
-        return $this->headLink->itemToString((object) $attribs);
+        $headLink = clone $this->headLink;
+
+        return $headLink->set($attribs)->toString();
     }
 
     // Finder methods:
@@ -244,7 +251,7 @@ final class Links extends AbstractHelper implements LinksInterface
      *
      * @param PageInterface $page page to find links for
      *
-     * @return array<'rel'|'rev', array<string, non-empty-array<int, PageInterface>>>
+     * @return array{rel: array<string, non-empty-array<int, PageInterface>>, rev: array<string, non-empty-array<int, PageInterface>>}
      *
      * @throws void
      */
@@ -257,8 +264,8 @@ final class Links extends AbstractHelper implements LinksInterface
         $native = array_values(LinksInterface::RELATIONS);
 
         foreach (array_keys($result) as $rel) {
-            $meth  = 'getDefined' . ucfirst($rel);
-            $types = array_merge($native, array_diff($page->{$meth}(), $native));
+            $method = 'getDefined' . ucfirst($rel);
+            $types  = array_merge($native, array_diff($page->{$method}(), $native));
 
             foreach ($types as $type) {
                 if (!is_string($type)) {
@@ -298,9 +305,9 @@ final class Links extends AbstractHelper implements LinksInterface
      * This method will first look for relations in the page instance, then
      * by searching the root container if nothing was found in the page.
      *
-     * @param PageInterface                       $page page to find relations for
-     * @param 'rel'|'rev'                         $rel  relation, "rel" or "rev"
-     * @param value-of<LinksInterface::RELATIONS> $type link type, e.g. 'start', 'next'
+     * @param PageInterface $page page to find relations for
+     * @param 'rel'|'rev'   $rel  relation, "rel" or "rev"
+     * @param string        $type link type, e.g. 'start', 'next', or a custom type
      *
      * @return array<int, PageInterface>
      *

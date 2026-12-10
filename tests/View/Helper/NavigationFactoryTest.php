@@ -15,11 +15,12 @@ namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
 use Laminas\ServiceManager\ServiceLocatorInterface;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Laminas\ServiceManager\ServiceManager;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\NavigationFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
@@ -31,6 +32,7 @@ final class NavigationFactoryTest extends TestCase
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);
@@ -52,7 +54,7 @@ final class NavigationFactoryTest extends TestCase
     {
         $htmlify                 = self::createStub(HtmlifyInterface::class);
         $containerParser         = self::createStub(ContainerParserInterface::class);
-        $navigationPluginManager = self::createStub(ViewHelperPluginManager::class);
+        $navigationPluginManager = new Navigation\PluginManager(new ServiceManager());
 
         $container = $this->createMock(ServiceLocatorInterface::class);
         $matcher   = self::exactly(3);

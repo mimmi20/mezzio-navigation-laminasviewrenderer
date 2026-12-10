@@ -11,23 +11,28 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
-use Laminas\View\Helper\EscapeHtmlAttr;
+use Laminas\ServiceManager\ServiceManager;
+use Laminas\View\Helper\BasePath;
+use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
-use Mezzio\LaminasView\LaminasViewRenderer;
+use Mezzio\Helper\ServerUrlHelper as BaseServerUrlHelper;
+use Mezzio\LaminasView\ServerUrlHelper;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Menu;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\MenuFactory;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\SitemapFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
-final class MenuFactoryTest extends TestCase
+final class SitemapFactoryTest extends TestCase
 {
     /**
      * @throws Exception
@@ -37,21 +42,27 @@ final class MenuFactoryTest extends TestCase
     {
         $htmlify         = self::createStub(HtmlifyInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $escapePlugin    = self::createStub(EscapeHtmlAttr::class);
-        $renderer        = self::createStub(LaminasViewRenderer::class);
+        $basePath        = new BasePath();
+        $escaper         = new EscapeHtml(self::createStub(EscaperInterface::class));
+        $serverUrlHelper = new ServerUrlHelper(self::createStub(BaseServerUrlHelper::class));
 
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('get')
-            ->with(EscapeHtmlAttr::class)
-            ->willReturn($escapePlugin);
+        $viewHelperPluginManager = new ViewHelperPluginManager(
+            new ServiceManager(),
+            [
+                'services' => [
+                    ServerUrlHelper::class => $serverUrlHelper,
+                    BasePath::class => $basePath,
+                    EscapeHtml::class => $escaper,
+                ],
+            ],
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
-        $matcher   = self::exactly(4);
+        $matcher   = self::exactly(3);
         $container->expects($matcher)
             ->method('get')
             ->willReturnCallback(
-                static function (string $id) use ($matcher, $viewHelperPluginManager, $htmlify, $containerParser, $renderer): mixed {
+                static function (string $id) use ($matcher, $viewHelperPluginManager, $htmlify, $containerParser): mixed {
                     $invocation = $matcher->numberOfInvocations();
 
                     match ($invocation) {
@@ -61,13 +72,8 @@ final class MenuFactoryTest extends TestCase
                             (string) $invocation,
                         ),
                         2 => self::assertSame(HtmlifyInterface::class, $id, (string) $invocation),
-                        3 => self::assertSame(
-                            ContainerParserInterface::class,
-                            $id,
-                            (string) $invocation,
-                        ),
                         default => self::assertSame(
-                            LaminasViewRenderer::class,
+                            ContainerParserInterface::class,
                             $id,
                             (string) $invocation,
                         ),
@@ -76,21 +82,21 @@ final class MenuFactoryTest extends TestCase
                     return match ($invocation) {
                         1 => $viewHelperPluginManager,
                         2 => $htmlify,
-                        3 => $containerParser,
-                        default => $renderer,
+                        default => $containerParser,
                     };
                 },
             );
 
-        $helper = (new MenuFactory())($container);
+        $helper = (new SitemapFactory())($container);
 
-        self::assertInstanceOf(Menu::class, $helper);
+        self::assertInstanceOf(Sitemap::class, $helper);
     }
 
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);
@@ -101,6 +107,6 @@ final class MenuFactoryTest extends TestCase
         $this->expectExceptionCode(1);
         $this->expectExceptionMessage('assert($container instanceof ServiceLocatorInterface)');
 
-        (new MenuFactory())($container);
+        (new SitemapFactory())($container);
     }
 }

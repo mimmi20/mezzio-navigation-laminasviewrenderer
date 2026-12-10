@@ -11,12 +11,11 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Laminas\View\Exception;
-use Laminas\View\Helper\AbstractHtmlElement;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
@@ -39,7 +38,7 @@ use function str_repeat;
  *
  * Duck-types against Laminas\I18n\Translator\TranslatorAwareInterface.
  */
-abstract class AbstractHelper extends AbstractHtmlElement implements Stringable
+abstract class AbstractHelper implements Stringable
 {
     private const int START_DEPTH = -1;
 

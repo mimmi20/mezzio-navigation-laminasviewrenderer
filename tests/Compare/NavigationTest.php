@@ -18,7 +18,6 @@ use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
-use Laminas\View\Renderer\PhpRenderer;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface;
@@ -50,10 +49,8 @@ final class NavigationTest extends AbstractTestCase
 {
     /**
      * View helper
-     *
-     * @var Navigation
      */
-    private Navigation\ViewHelperInterface $helper;
+    private Navigation $helper;
 
     /**
      * @throws Exception
@@ -410,10 +407,10 @@ final class NavigationTest extends AbstractTestCase
 
         $expected = '<ul class="navigation">' . $nl
             . '    <li>' . $nl
-            . '        <a id="menu-p1" href="p1">Page 1</a>' . $nl
+            . '        <a href="p1" id="menu-p1">Page 1</a>' . $nl
             . '    </li>' . $nl
             . '    <li>' . $nl
-            . '        <a id="menu-p2" href="p2">Page 2</a>' . $nl
+            . '        <a href="p2" id="menu-p2">Page 2</a>' . $nl
             . '    </li>' . $nl
             . '</ul>';
 
@@ -555,16 +552,13 @@ final class NavigationTest extends AbstractTestCase
     }
 
     /** @throws Exception */
-    public function testSetPluginManagerAndView(): void
+    public function testSetPluginManager(): void
     {
         $pluginManager = new Navigation\PluginManager(new ServiceManager());
-        assert($pluginManager instanceof Navigation\PluginManager);
-        $view = new PhpRenderer();
 
         $this->helper->setPluginManager($pluginManager);
-        $this->helper->setView($view);
 
-        self::assertSame($view, $pluginManager->getRenderer());
+        self::assertSame($pluginManager, $this->helper->getPluginManager());
     }
 
     /**

@@ -14,7 +14,6 @@ declare(strict_types = 1);
 namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use Laminas\ServiceManager\ServiceLocatorInterface;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
 use Psr\Container\ContainerExceptionInterface;
@@ -46,7 +45,7 @@ final class NavigationFactory
         $plugin = $container->get(Navigation\PluginManager::class);
 
         assert(
-            $plugin instanceof Navigation\PluginManager || $plugin instanceof ViewHelperPluginManager,
+            $plugin instanceof Navigation\PluginManager,
             sprintf(
                 '$plugin should be an Instance of %s, but was %s',
                 Navigation\PluginManager::class,

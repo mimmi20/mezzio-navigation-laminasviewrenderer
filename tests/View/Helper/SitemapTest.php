@@ -11,11 +11,12 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use DOMDocument;
 use DOMElement;
 use DOMNode;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\Validator\Sitemap\Changefreq;
 use Laminas\Validator\Sitemap\Lastmod;
 use Laminas\Validator\Sitemap\Loc;
@@ -24,15 +25,14 @@ use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
 use Laminas\View\Helper\BasePath;
 use Laminas\View\Helper\EscapeHtml;
-use Laminas\View\Renderer\PhpRenderer;
-use Laminas\View\Renderer\RendererInterface;
+use Mezzio\Helper\ServerUrlHelper as BaseServerUrlHelper;
 use Mezzio\LaminasView\ServerUrlHelper;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Sitemap;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\SitemapInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\SitemapInterface;
 use Mimmi20\Mezzio\Navigation\Navigation;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Mimmi20\Mezzio\Navigation\Page\Uri;
@@ -42,6 +42,8 @@ use PHPUnit\Framework\TestCase;
 
 use function assert;
 use function date;
+use function libxml_get_errors;
+use function libxml_use_internal_errors;
 use function sprintf;
 use function time;
 
@@ -64,17 +66,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -102,17 +102,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -156,17 +154,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -197,17 +193,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -242,17 +236,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -292,17 +284,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -332,47 +322,6 @@ final class SitemapTest extends TestCase
         self::assertTrue($helper->hasAuthorization());
     }
 
-    /** @throws Exception */
-    public function testSetView(): void
-    {
-        $view = self::createStub(RendererInterface::class);
-
-        $htmlify = $this->createMock(HtmlifyInterface::class);
-        $htmlify->expects(self::never())
-            ->method('toHtml');
-
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
-
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
-
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
-
-        $containerParser = $this->createMock(ContainerParserInterface::class);
-        $containerParser->expects(self::never())
-            ->method('parseContainer');
-
-        $helper = new Sitemap(
-            htmlify: $htmlify,
-            containerParser: $containerParser,
-            basePathHelper: $basePath,
-            escaper: $escaper,
-            serverUrlHelper: $serverUrlHelper,
-        );
-
-        self::assertNull($helper->getView());
-
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        self::assertSame($view, $helper->getView());
-    }
-
     /**
      * @throws Exception
      * @throws InvalidArgumentException
@@ -385,17 +334,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $matcher         = self::exactly(2);
@@ -450,17 +397,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::once())
@@ -496,17 +441,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::once())
@@ -541,7 +484,7 @@ final class SitemapTest extends TestCase
         $page->expects(self::once())
             ->method('isVisible')
             ->with(false)
-            ->willReturn(value: false);
+            ->willReturn(false);
         $page->expects(self::never())
             ->method('getResource');
         $page->expects(self::never())
@@ -581,17 +524,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::once())
@@ -666,17 +607,15 @@ final class SitemapTest extends TestCase
             ->with(Sitemap::class, $page)
             ->willReturn($expected);
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::once())
@@ -693,15 +632,6 @@ final class SitemapTest extends TestCase
         );
 
         $helper->setContainer($name);
-
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
 
         assert(
             $page instanceof PageInterface,
@@ -721,17 +651,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::never())
@@ -771,7 +699,7 @@ final class SitemapTest extends TestCase
 
         $time       = time();
         $changefreq = 'never';
-        $priority   = '0.9';
+        $priority   = '1.9';
         $xml        = '<xml />';
 
         $parentPage = new Uri();
@@ -822,29 +750,32 @@ final class SitemapTest extends TestCase
         $auth->expects(self::exactly(2))
             ->method('isGranted')
             ->with($role, $resource, $privilege, null)
-            ->willReturn(value: true);
+            ->willReturn(true);
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $serverUrl = 'http://test.org:8081';
+        $serverUrl  = 'http://test.org:8081';
+        $escapedUrl = $serverUrl . '/escaped' . $parentUri;
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::once())
-            ->method('__invoke')
+        $innerEscaper = $this->createMock(EscaperInterface::class);
+        $innerEscaper->expects(self::once())
+            ->method('escapeHtml')
             ->with($serverUrl . $parentUri)
-            ->willReturn($serverUrl . '-test-' . $parentUri);
+            ->willReturn($escapedUrl);
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::once())
-            ->method('__invoke')
+        $escaper = new EscapeHtml($innerEscaper);
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::once())
+            ->method('generate')
             ->with(null)
             ->willReturn($serverUrl);
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $matcher         = self::exactly(2);
@@ -910,12 +841,15 @@ final class SitemapTest extends TestCase
             ->method('appendChild')
             ->with($urlNode);
 
-        $dom     = $this->createMock(DOMDocument::class);
+        // a real constructor is needed, so the helper can clear the (empty) document
+        $dom     = $this->getMockBuilder(DOMDocument::class)
+            ->onlyMethods(['createElementNS', 'appendChild', 'schemaValidate', 'saveXML'])
+            ->getMock();
         $matcher = self::exactly(5);
         $dom->expects($matcher)
             ->method('createElementNS')
             ->willReturnCallback(
-                static function (string | null $namespace, string $qualifiedName, string $value = '') use ($matcher, $serverUrl, $parentUri, $urlSet, $urlNode, $time, $changefreq, $urlLoc, $urlLastMod, $urlChangefreq): DOMElement {
+                static function (string | null $namespace, string $qualifiedName, string $value = '') use ($matcher, $escapedUrl, $urlSet, $urlNode, $time, $changefreq, $urlLoc, $urlLastMod, $urlChangefreq): DOMElement {
                     $invocation = $matcher->numberOfInvocations();
 
                     self::assertSame(SitemapInterface::SITEMAP_NS, $namespace, (string) $invocation);
@@ -929,11 +863,7 @@ final class SitemapTest extends TestCase
                     };
 
                     match ($invocation) {
-                        3 => self::assertSame(
-                            $serverUrl . '-test-' . $parentUri,
-                            $value,
-                            (string) $invocation,
-                        ),
+                        3 => self::assertSame($escapedUrl, $value, (string) $invocation),
                         4 => self::assertSame(date('c', $time), $value, (string) $invocation),
                         5 => self::assertSame($changefreq, $value, (string) $invocation),
                         default => self::assertSame('', $value, (string) $invocation),
@@ -961,42 +891,7 @@ final class SitemapTest extends TestCase
         assert($dom instanceof DOMDocument);
         $helper->setDom($dom);
 
-        $locValidator = $this->createMock(Loc::class);
-        $locValidator->expects(self::once())
-            ->method('isValid')
-            ->with($serverUrl . '-test-' . $parentUri)
-            ->willReturn(value: true);
-
-        assert($locValidator instanceof Loc);
-        $helper->setLocValidator($locValidator);
-
-        $lastmodValidator = $this->createMock(Lastmod::class);
-        $lastmodValidator->expects(self::once())
-            ->method('isValid')
-            ->with(date('c', $time))
-            ->willReturn(value: true);
-
-        assert($lastmodValidator instanceof Lastmod);
-        $helper->setLastmodValidator($lastmodValidator);
-
-        $changefreqValidator = $this->createMock(Changefreq::class);
-        $changefreqValidator->expects(self::once())
-            ->method('isValid')
-            ->with($changefreq)
-            ->willReturn(value: true);
-
-        assert($changefreqValidator instanceof Changefreq);
-        $helper->setChangefreqValidator($changefreqValidator);
-
-        $priorityValidator = $this->createMock(Priority::class);
-        $priorityValidator->expects(self::once())
-            ->method('isValid')
-            ->with($priority)
-            ->willReturn(value: false);
-
-        assert($priorityValidator instanceof Priority);
-        $helper->setPriorityValidator($priorityValidator);
-
+        // the real sitemap validators are used: loc, lastmod and changefreq are valid, priority is out of range
         self::assertSame($xml, (string) $helper);
     }
 
@@ -1012,17 +907,15 @@ final class SitemapTest extends TestCase
         $htmlify->expects(self::never())
             ->method('toHtml');
 
-        $basePath = $this->createMock(BasePath::class);
-        $basePath->expects(self::never())
-            ->method('__invoke');
+        $basePath = new BasePath();
 
-        $escaper = $this->createMock(EscapeHtml::class);
-        $escaper->expects(self::never())
-            ->method('__invoke');
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
 
-        $serverUrlHelper = $this->createMock(ServerUrlHelper::class);
-        $serverUrlHelper->expects(self::never())
-            ->method('__invoke');
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
         $containerParser->expects(self::once())
@@ -1045,5 +938,134 @@ final class SitemapTest extends TestCase
         $helper($container);
 
         self::assertSame($container, $helper->getContainer());
+    }
+
+    /** @throws Exception */
+    public function testSetFormatOutput(): void
+    {
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $basePath = new BasePath();
+
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $helper = new Sitemap(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            basePathHelper: $basePath,
+            escaper: $escaper,
+            serverUrlHelper: $serverUrlHelper,
+        );
+
+        self::assertFalse($helper->getFormatOutput());
+
+        $helper->setFormatOutput();
+
+        self::assertTrue($helper->getFormatOutput());
+
+        $helper->setFormatOutput(formatOutput: false);
+
+        self::assertFalse($helper->getFormatOutput());
+    }
+
+    /** @throws Exception */
+    public function testPublicGetters(): void
+    {
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $basePath = new BasePath();
+
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $helper = new Sitemap(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            basePathHelper: $basePath,
+            escaper: $escaper,
+            serverUrlHelper: $serverUrlHelper,
+        );
+
+        self::assertInstanceOf(DOMDocument::class, $helper->getDom());
+        self::assertSame($helper->getDom(), $helper->getDom());
+        self::assertInstanceOf(Loc::class, $helper->getLocValidator());
+        self::assertInstanceOf(Lastmod::class, $helper->getLastmodValidator());
+        self::assertInstanceOf(Priority::class, $helper->getPriorityValidator());
+        self::assertInstanceOf(Changefreq::class, $helper->getChangefreqValidator());
+    }
+
+    /** @throws Exception */
+    public function testLibxmlInternalErrorsAreEnabledAndClearedOnDestruct(): void
+    {
+        libxml_use_internal_errors(use_errors: false);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $basePath = new BasePath();
+
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $helper = new Sitemap(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            basePathHelper: $basePath,
+            escaper: $escaper,
+            serverUrlHelper: $serverUrlHelper,
+        );
+
+        self::assertTrue(libxml_use_internal_errors());
+
+        (new DOMDocument())->loadXML('<root>');
+
+        self::assertNotSame([], libxml_get_errors());
+
+        unset($helper);
+
+        self::assertSame([], libxml_get_errors());
+    }
+
+    /** @throws void */
+    private function createEscaperNeverCalled(): EscaperInterface
+    {
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtml');
+
+        return $escaper;
     }
 }

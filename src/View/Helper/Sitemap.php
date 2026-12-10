@@ -11,7 +11,7 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use DOMDocument;
 use DOMException;
@@ -188,6 +188,9 @@ final class Sitemap extends AbstractHelper implements SitemapInterface
         // create document
         $dom               = $this->getDom();
         $dom->formatOutput = $this->getFormatOutput();
+
+        // the document is reused across calls, so drop the urlset of a previous run
+        $dom->replaceChildren();
 
         // ...and urlset (root) element
         try {

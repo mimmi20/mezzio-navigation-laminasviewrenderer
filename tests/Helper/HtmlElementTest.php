@@ -14,6 +14,8 @@ declare(strict_types = 1);
 namespace Mimmi20Test\LaminasView\Helper\HtmlElement\Helper;
 
 use JsonException;
+use Laminas\Escaper\Escaper;
+use Laminas\Escaper\Exception\InvalidArgumentException;
 use Laminas\View\Helper\HtmlAttributes;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElement;
 use PHPUnit\Framework\Exception;
@@ -24,10 +26,11 @@ final class HtmlElementTest extends TestCase
     /**
      * @throws Exception
      * @throws JsonException
+     * @throws InvalidArgumentException
      */
     public function testToHtml(): void
     {
-        $expected = '<a id="testId" class="test-class" href="&#x23;" target="_blank" onClick="&#x7B;&quot;a&quot;&#x3A;&quot;b&quot;&#x7D;" data-test="test-class1&#x20;test-class2">testLabelTranslatedAndEscaped</a>';
+        $expected = '<a class="test-class" data-test="test-class1&#x20;test-class2" href="&#x23;" id="testId" onclick=\'&#x7B;&quot;a&quot;&#x3A;&quot;b&quot;&#x7D;\' target="_blank">testLabelTranslatedAndEscaped</a>';
 
         $escapedTranslatedLabel = 'testLabelTranslatedAndEscaped';
         $id                     = 'testId';
@@ -37,7 +40,7 @@ final class HtmlElementTest extends TestCase
         $onclick                = ['a' => 'b'];
         $testData               = ['test-class1', 'test-class2'];
 
-        $htmlAttributes = new HtmlAttributes();
+        $htmlAttributes = new HtmlAttributes(new Escaper());
 
         $element = 'a';
 

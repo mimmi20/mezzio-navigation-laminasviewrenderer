@@ -1,10 +1,10 @@
 <?php
-$isContainer = $this->vars('container') instanceof \Mimmi20\Mezzio\Navigation\ContainerInterface
+$isContainer = $this->container instanceof \Mimmi20\Mezzio\Navigation\ContainerInterface
     ? 'yes'
     : 'no';
 
 $pages = [];
-foreach ($this->vars('container') as $page) {
+foreach ($this->container as $page) {
     $pages[] = $page->getLabel();
 }
 $pages = implode(', ', $pages);

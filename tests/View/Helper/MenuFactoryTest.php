@@ -11,49 +11,57 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
-use Laminas\View\Helper\HeadLink;
+use Laminas\ServiceManager\ServiceManager;
+use Laminas\View\Helper\EscapeHtmlAttr;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Laminas\View\HelperPluginManagerInterface;
+use Laminas\View\Renderer\RendererInterface;
+use Mezzio\LaminasView\LaminasViewRenderer;
+use Mezzio\Template\Exception\InvalidArgumentException as TemplateInvalidArgumentException;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ConvertToPagesInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\FindRootInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Links;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\LinksFactory;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\MenuFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
-final class LinksFactoryTest extends TestCase
+final class MenuFactoryTest extends TestCase
 {
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
+     * @throws TemplateInvalidArgumentException
      */
     public function testInvocation(): void
     {
         $htmlify         = self::createStub(HtmlifyInterface::class);
-        $rootFinder      = self::createStub(FindRootInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $headLink        = self::createStub(HeadLink::class);
-        $converter       = self::createStub(ConvertToPagesInterface::class);
+        $escapePlugin    = new EscapeHtmlAttr(self::createStub(EscaperInterface::class));
+        $renderer        = new LaminasViewRenderer(
+            self::createStub(RendererInterface::class),
+            self::createStub(HelperPluginManagerInterface::class),
+            layout: null,
+        );
 
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('get')
-            ->with(HeadLink::class)
-            ->willReturn($headLink);
+        $viewHelperPluginManager = new ViewHelperPluginManager(
+            new ServiceManager(),
+            ['services' => [EscapeHtmlAttr::class => $escapePlugin]],
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
-        $matcher   = self::exactly(5);
+        $matcher   = self::exactly(4);
         $container->expects($matcher)
             ->method('get')
             ->willReturnCallback(
-                static function (string $id) use ($matcher, $viewHelperPluginManager, $htmlify, $containerParser, $rootFinder, $converter): mixed {
+                static function (string $id) use ($matcher, $viewHelperPluginManager, $htmlify, $containerParser, $renderer): mixed {
                     $invocation = $matcher->numberOfInvocations();
 
                     match ($invocation) {
@@ -68,13 +76,8 @@ final class LinksFactoryTest extends TestCase
                             $id,
                             (string) $invocation,
                         ),
-                        5 => self::assertSame(
-                            ConvertToPagesInterface::class,
-                            $id,
-                            (string) $invocation,
-                        ),
                         default => self::assertSame(
-                            FindRootInterface::class,
+                            LaminasViewRenderer::class,
                             $id,
                             (string) $invocation,
                         ),
@@ -84,21 +87,21 @@ final class LinksFactoryTest extends TestCase
                         1 => $viewHelperPluginManager,
                         2 => $htmlify,
                         3 => $containerParser,
-                        5 => $converter,
-                        default => $rootFinder,
+                        default => $renderer,
                     };
                 },
             );
 
-        $helper = (new LinksFactory())($container);
+        $helper = (new MenuFactory())($container);
 
-        self::assertInstanceOf(Links::class, $helper);
+        self::assertInstanceOf(Menu::class, $helper);
     }
 
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);
@@ -109,6 +112,6 @@ final class LinksFactoryTest extends TestCase
         $this->expectExceptionCode(1);
         $this->expectExceptionMessage('assert($container instanceof ServiceLocatorInterface)');
 
-        (new LinksFactory())($container);
+        (new MenuFactory())($container);
     }
 }

@@ -22,8 +22,8 @@ use Mezzio\LaminasView\LaminasViewRenderer;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Navigation;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Override;
@@ -43,7 +43,7 @@ use function trim;
 use const PHP_EOL;
 
 /**
- * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs.
+ * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs.
  */
 #[Group(name: 'Compare')]
 #[Group(name: 'Laminas_View')]
@@ -81,14 +81,7 @@ final class BreadcrumbsTest extends AbstractTestCase
         );
 
         $escapeHelper = $plugin->get(EscapeHtml::class);
-        assert(
-            $escapeHelper instanceof EscapeHtml,
-            sprintf(
-                '$escapeHelper should be an Instance of %s, but was %s',
-                EscapeHtml::class,
-                get_debug_type($escapeHelper),
-            ),
-        );
+        assert($escapeHelper instanceof EscapeHtml);
 
         $translator = null;
 

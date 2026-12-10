@@ -15,6 +15,7 @@ namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Compare;
 
 use DOMDocument;
 use DOMElement;
+use DOMException;
 use Laminas\Uri\Uri;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
@@ -27,8 +28,9 @@ use Mezzio\LaminasView\ServerUrlHelper;
 use Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Sitemap;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\Navigation;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Override;
 use PHPUnit\Framework\Attributes\Group;
@@ -40,11 +42,15 @@ use function assert;
 use function date_default_timezone_get;
 use function date_default_timezone_set;
 use function get_debug_type;
+use function is_int;
+use function is_string;
 use function sprintf;
 use function trim;
 
+use const PHP_EOL;
+
 /**
- * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Sitemap
+ * Tests Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap
  *
  * phpcs:disable VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable
  * phpcs:disable SlevomatCodingStandard.Variables.DisallowSuperGlobalVariable.DisallowedSuperGlobalVariable
@@ -60,6 +66,7 @@ final class SitemapTest extends AbstractTestCase
      * @var Sitemap
      */
     private ViewHelperInterface $helper;
+    private BasePath $basePathHelper;
 
     /** @var array<string, int|string> */
     private array $oldServer = [];
@@ -80,15 +87,33 @@ final class SitemapTest extends AbstractTestCase
         $this->originalTimezone = date_default_timezone_get();
         date_default_timezone_set('Europe/Berlin');
 
-        if (isset($_SERVER['SERVER_NAME'])) {
+        if (
+            isset($_SERVER['SERVER_NAME'])
+            && (
+                is_string($_SERVER['SERVER_NAME'])
+                || is_int($_SERVER['SERVER_NAME'])
+            )
+        ) {
             $this->oldServer['SERVER_NAME'] = $_SERVER['SERVER_NAME'];
         }
 
-        if (isset($_SERVER['SERVER_PORT'])) {
+        if (
+            isset($_SERVER['SERVER_PORT'])
+            && (
+                is_string($_SERVER['SERVER_PORT'])
+                || is_int($_SERVER['SERVER_PORT'])
+            )
+        ) {
             $this->oldServer['SERVER_PORT'] = $_SERVER['SERVER_PORT'];
         }
 
-        if (isset($_SERVER['REQUEST_URI'])) {
+        if (
+            isset($_SERVER['REQUEST_URI'])
+            && (
+                is_string($_SERVER['REQUEST_URI'])
+                || is_int($_SERVER['REQUEST_URI'])
+            )
+        ) {
             $this->oldServer['REQUEST_URI'] = $_SERVER['REQUEST_URI'];
         }
 
@@ -376,6 +401,8 @@ final class SitemapTest extends AbstractTestCase
 
         $basePathHelper->setBasePath('');
 
+        $this->basePathHelper = $basePathHelper;
+
         $htmlify         = $this->serviceManager->get(HtmlifyInterface::class);
         $containerParser = $this->serviceManager->get(ContainerParserInterface::class);
 
@@ -485,6 +512,36 @@ final class SitemapTest extends AbstractTestCase
      * @throws RuntimeException
      * @throws InvalidArgumentException
      */
+    public function testRenderingTwiceProducesTheSameSitemap(): void
+    {
+        $this->helper->setMaxDepth(0);
+
+        $expected = trim($this->getExpected('sitemap/depth1.xml'));
+
+        self::assertSame($expected, $this->helper->render());
+        self::assertSame($expected, $this->helper->render());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testRenderingDifferentContainersDoesNotMixUrls(): void
+    {
+        $this->helper->setUseXmlDeclaration(useXmlDecl: false);
+
+        $this->helper->render($this->nav1);
+
+        $expected = $this->getExpected('sitemap/nodecl.xml');
+        self::assertSame(trim($expected), $this->helper->render($this->nav2));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
     public function testDropXmlDeclaration(): void
     {
         $this->helper->setUseXmlDeclaration(useXmlDecl: false);
@@ -498,6 +555,7 @@ final class SitemapTest extends AbstractTestCase
      * @throws RuntimeException
      * @throws InvalidArgumentException
      * @throws ExceptionInterface
+     * @throws DOMException
      */
     public function testDisablingValidators(): void
     {
@@ -516,6 +574,164 @@ final class SitemapTest extends AbstractTestCase
 
         self::assertInstanceOf(DOMElement::class, $expectedDom->documentElement);
         self::assertInstanceOf(DOMElement::class, $receivedDom->documentElement);
+        self::assertSame($expectedDom->saveXML(), $receivedDom->saveXML());
+    }
+
+    /**
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws ExceptionInterface
+     */
+    public function testRenderThrowsOnInvalidLocWithValidators(): void
+    {
+        $page = (new PageFactory())->factory(['label' => 'Invalid', 'uri' => 'http://example.org/<a>']);
+        $nav  = new Navigation();
+        $nav->addPage($page);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage(
+            'Encountered an invalid URL for Sitemap XML: "http://example.org/&lt;a&gt;"',
+        );
+
+        $this->helper->render($nav);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws ExceptionInterface
+     */
+    public function testRenderSkipsDuplicateUrlsAndContinues(): void
+    {
+        $factory = new PageFactory();
+        $nav     = new Navigation();
+        $nav->addPage($factory->factory(['label' => 'Site 1', 'uri' => 'site1']));
+        $nav->addPage($factory->factory(['label' => 'Site 1 again', 'uri' => 'site1']));
+        $nav->addPage($factory->factory(['label' => 'Site 2', 'uri' => 'site2']));
+
+        $expected = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL
+            . '<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">' . PHP_EOL
+            . '  <url>' . PHP_EOL
+            . '    <loc>http://localhost/site1</loc>' . PHP_EOL
+            . '  </url>' . PHP_EOL
+            . '  <url>' . PHP_EOL
+            . '    <loc>http://localhost/site2</loc>' . PHP_EOL
+            . '  </url>' . PHP_EOL
+            . '</urlset>';
+
+        self::assertSame($expected, $this->helper->render($nav));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws ExceptionInterface
+     */
+    public function testRenderSkipsLastmodFailingValidationAndKeepsFloatPriority(): void
+    {
+        $factory = new PageFactory();
+        $nav     = new Navigation();
+        $page    = $factory->factory(
+            ['label' => 'Site 1', 'uri' => 'site1', 'lastmod' => '@253402300800'],
+        );
+        $page->set('priority', 0.5);
+        $nav->addPage($page);
+
+        $expected = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL
+            . '<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">' . PHP_EOL
+            . '  <url>' . PHP_EOL
+            . '    <loc>http://localhost/site1</loc>' . PHP_EOL
+            . '    <priority>0.5</priority>' . PHP_EOL
+            . '  </url>' . PHP_EOL
+            . '</urlset>';
+
+        self::assertSame($expected, $this->helper->render($nav));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DOMException
+     */
+    public function testGetDomSitemapWithExplicitMaxDepthZero(): void
+    {
+        $dom = $this->helper->getDomSitemap($this->nav1, maxDepth: 0);
+
+        $expected = $this->getExpected('sitemap/depth1.xml');
+        self::assertSame(trim($expected), trim((string) $dom->saveXML()));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DOMException
+     */
+    public function testGetDomSitemapWithNullMaxDepthIgnoresHelperMaxDepth(): void
+    {
+        $this->helper->setMaxDepth(0);
+
+        $dom = $this->helper->getDomSitemap($this->nav1, maxDepth: null);
+
+        $expected = $this->getExpected('sitemap/default1.xml');
+        self::assertSame(trim($expected), trim((string) $dom->saveXML()));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws ExceptionInterface
+     */
+    public function testUrlWithRelativeHrefAndBasePath(): void
+    {
+        $this->basePathHelper->setBasePath('/foo/bar');
+
+        $page = (new PageFactory())->factory(['label' => 'Site 1', 'uri' => 'site1']);
+
+        self::assertSame('http://localhost/foo/bar/site1', $this->helper->url($page));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws ExceptionInterface
+     */
+    public function testUrlWithRelativeHrefContainingColon(): void
+    {
+        $page = (new PageFactory())->factory(['label' => 'Site 1', 'uri' => 'site1/a:b']);
+
+        self::assertSame('http://localhost/site1/a:b', $this->helper->url($page));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws ExceptionInterface
+     */
+    public function testUrlWithUppercaseScheme(): void
+    {
+        $page = (new PageFactory())->factory(
+            ['label' => 'Site 1', 'uri' => 'HTTP://example.org/site1'],
+        );
+
+        self::assertSame('HTTP://example.org/site1', $this->helper->url($page));
+    }
+
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     */
+    public function testSetServerUrlStripsPathQueryAndFragment(): void
+    {
+        $this->helper->setServerUrl('http://sub.example.org/foo?bar=baz#qux');
+
+        self::assertSame('http://sub.example.org', $this->helper->getServerUrl());
     }
 
     /**

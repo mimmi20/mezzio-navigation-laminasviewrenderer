@@ -13,8 +13,10 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Helper;
 
+use ArrayObject;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
-use Laminas\I18n\View\Helper\Translate;
+use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Helper\EscapeHtml;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementInterface;
@@ -29,8 +31,8 @@ final class HtmlifyTest extends TestCase
 {
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlify(): void
     {
@@ -47,10 +49,10 @@ final class HtmlifyTest extends TestCase
         $href                   = '#';
         $target                 = '_blank';
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $matcher         = self::exactly(2);
         $translatePlugin->expects($matcher)
-            ->method('__invoke')
+            ->method('translate')
             ->willReturnCallback(
                 static function (string $message, string | null $textDomainInput = null, string | null $locale = null) use ($matcher, $label, $title, $textDomain, $translatedLabel, $tranalatedTitle): string {
                     match ($matcher->numberOfInvocations()) {
@@ -68,9 +70,9 @@ final class HtmlifyTest extends TestCase
                 },
             );
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($translatedLabel)
             ->willReturn($escapedTranslatedLabel);
 
@@ -124,10 +126,10 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        assert($translatePlugin instanceof Translate);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -135,8 +137,113 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testHtmlifyTranslatesWithDefaultTextDomainIfPageHasNone(): void
+    {
+        $expected = '<a id="breadcrumbs-testIdEscaped" titleEscaped="testTitleTranslatedAndEscaped" classEscaped="testClassEscaped" hrefEscaped="#Escaped" targetEscaped="_blankEscaped">testLabelTranslatedAndEscaped</a>';
+
+        $label                  = 'testLabel';
+        $translatedLabel        = 'testLabelTranslated';
+        $escapedTranslatedLabel = 'testLabelTranslatedAndEscaped';
+        $title                  = 'testTitle';
+        $tranalatedTitle        = 'testTitleTranslated';
+        $id                     = 'testId';
+        $class                  = 'test-class';
+        $href                   = '#';
+        $target                 = '_blank';
+
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
+        $matcher         = self::exactly(2);
+        $translatePlugin->expects($matcher)
+            ->method('translate')
+            ->willReturnCallback(
+                static function (string $message, string | null $textDomainInput = null, string | null $locale = null) use ($matcher, $label, $title, $translatedLabel, $tranalatedTitle): string {
+                    match ($matcher->numberOfInvocations()) {
+                        1 => self::assertSame($label, $message),
+                        default => self::assertSame($title, $message),
+                    };
+
+                    self::assertSame(TranslatorInterface::DEFAULT_TEXT_DOMAIN, $textDomainInput);
+                    self::assertNull($locale);
+
+                    return match ($matcher->numberOfInvocations()) {
+                        1 => $translatedLabel,
+                        default => $tranalatedTitle,
+                    };
+                },
+            );
+
+        $escapeHtml = $this->createMock(EscaperInterface::class);
+        $escapeHtml->expects(self::once())
+            ->method('escapeHtml')
+            ->with($translatedLabel)
+            ->willReturn($escapedTranslatedLabel);
+
+        $htmlElement = $this->createMock(HtmlElementInterface::class);
+        $htmlElement->expects(self::once())
+            ->method('toHtml')
+            ->with(
+                'a',
+                ['id' => 'breadcrumbs-' . $id, 'title' => $tranalatedTitle, 'class' => $class, 'href' => $href, 'target' => $target],
+                $escapedTranslatedLabel,
+            )
+            ->willReturn($expected);
+
+        $page = $this->createMock(PageInterface::class);
+        $page->expects(self::never())
+            ->method('isVisible');
+        $page->expects(self::never())
+            ->method('getResource');
+        $page->expects(self::never())
+            ->method('getPrivilege');
+        $page->expects(self::never())
+            ->method('getParent');
+        $page->expects(self::once())
+            ->method('getLabel')
+            ->willReturn($label);
+        $page->expects(self::once())
+            ->method('getTitle')
+            ->willReturn($title);
+        $page->expects(self::once())
+            ->method('getTextDomain')
+            ->willReturn(null);
+        $page->expects(self::once())
+            ->method('getId')
+            ->willReturn($id);
+        $page->expects(self::once())
+            ->method('getClass')
+            ->willReturn($class);
+        $page->expects(self::exactly(2))
+            ->method('getHref')
+            ->willReturn($href);
+        $page->expects(self::once())
+            ->method('getTarget')
+            ->willReturn($target);
+        $page->expects(self::once())
+            ->method('getCustomProperties')
+            ->willReturn([]);
+        $page->expects(self::never())
+            ->method('hashCode');
+        $page->expects(self::never())
+            ->method('getOrder');
+        $page->expects(self::never())
+            ->method('setParent');
+
+        assert($escapeHtml instanceof EscaperInterface);
+        assert($htmlElement instanceof HtmlElementInterface);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
+
+        assert($page instanceof PageInterface);
+        self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslator(): void
     {
@@ -150,9 +257,9 @@ final class HtmlifyTest extends TestCase
         $href         = '#';
         $target       = null;
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($label)
             ->willReturn($escapedLabel);
 
@@ -205,9 +312,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -215,8 +322,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutEscapingLabel(): void
     {
@@ -232,10 +339,10 @@ final class HtmlifyTest extends TestCase
         $href            = '#';
         $target          = '_blank';
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $matcher         = self::exactly(2);
         $translatePlugin->expects($matcher)
-            ->method('__invoke')
+            ->method('translate')
             ->willReturnCallback(
                 static function (string $message, string | null $textDomainInput = null, string | null $locale = null) use ($matcher, $label, $title, $textDomain, $translatedLabel, $tranalatedTitle): string {
                     match ($matcher->numberOfInvocations()) {
@@ -253,9 +360,9 @@ final class HtmlifyTest extends TestCase
                 },
             );
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -307,10 +414,10 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        assert($translatePlugin instanceof Translate);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page, escapeLabel: false));
@@ -318,8 +425,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslatorAndEscapingLabel(): void
     {
@@ -332,9 +439,9 @@ final class HtmlifyTest extends TestCase
         $href   = '#';
         $target = null;
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -385,9 +492,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page, escapeLabel: false));
@@ -395,8 +502,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithClassOnListItem(): void
     {
@@ -412,10 +519,10 @@ final class HtmlifyTest extends TestCase
         $href                   = '#';
         $target                 = '_blank';
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $matcher         = self::exactly(2);
         $translatePlugin->expects($matcher)
-            ->method('__invoke')
+            ->method('translate')
             ->willReturnCallback(
                 static function (string $message, string | null $textDomainInput = null, string | null $locale = null) use ($matcher, $label, $title, $textDomain, $translatedLabel, $tranalatedTitle): string {
                     match ($matcher->numberOfInvocations()) {
@@ -433,9 +540,9 @@ final class HtmlifyTest extends TestCase
                 },
             );
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($translatedLabel)
             ->willReturn($escapedTranslatedLabel);
 
@@ -488,10 +595,10 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        assert($translatePlugin instanceof Translate);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -502,8 +609,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslatorAndWithClassOnListItem(): void
     {
@@ -516,9 +623,9 @@ final class HtmlifyTest extends TestCase
         $href         = '#';
         $target       = null;
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($label)
             ->willReturn($escapedLabel);
 
@@ -570,9 +677,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -583,8 +690,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutHref(): void
     {
@@ -599,10 +706,10 @@ final class HtmlifyTest extends TestCase
         $id                     = 'testId';
         $class                  = 'test-class';
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $matcher         = self::exactly(2);
         $translatePlugin->expects($matcher)
-            ->method('__invoke')
+            ->method('translate')
             ->willReturnCallback(
                 static function (string $message, string | null $textDomainInput = null, string | null $locale = null) use ($matcher, $label, $title, $textDomain, $translatedLabel, $tranalatedTitle): string {
                     match ($matcher->numberOfInvocations()) {
@@ -620,9 +727,9 @@ final class HtmlifyTest extends TestCase
                 },
             );
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($translatedLabel)
             ->willReturn($escapedTranslatedLabel);
 
@@ -675,10 +782,10 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        assert($translatePlugin instanceof Translate);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -686,8 +793,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithoutTranslatorAndHref(): void
     {
@@ -699,9 +806,9 @@ final class HtmlifyTest extends TestCase
         $id           = 'testId';
         $class        = 'test-class';
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($label)
             ->willReturn($escapedLabel);
 
@@ -753,9 +860,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -763,8 +870,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClasses(): void
     {
@@ -783,10 +890,10 @@ final class HtmlifyTest extends TestCase
         $onclick                = (object) ['a' => 'b'];
         $testData               = ['test-class1', 'test-class2'];
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $matcher         = self::exactly(2);
         $translatePlugin->expects($matcher)
-            ->method('__invoke')
+            ->method('translate')
             ->willReturnCallback(
                 static function (string $message, string | null $textDomainInput = null, string | null $locale = null) use ($matcher, $label, $title, $textDomain, $translatedLabel, $tranalatedTitle): string {
                     match ($matcher->numberOfInvocations()) {
@@ -804,9 +911,9 @@ final class HtmlifyTest extends TestCase
                 },
             );
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::once())
-            ->method('__invoke')
+            ->method('escapeHtml')
             ->with($translatedLabel)
             ->willReturn($escapedTranslatedLabel);
 
@@ -860,10 +967,10 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        assert($translatePlugin instanceof Translate);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -871,8 +978,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClasses2(): void
     {
@@ -886,13 +993,13 @@ final class HtmlifyTest extends TestCase
         $testData   = ['test-class1', 'test-class2'];
         $textDomain = 'testDomain';
 
-        $translatePlugin = $this->createMock(Translate::class);
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
         $translatePlugin->expects(self::never())
-            ->method('__invoke');
+            ->method('translate');
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -915,10 +1022,10 @@ final class HtmlifyTest extends TestCase
             ->method('getParent');
         $page->expects(self::once())
             ->method('getLabel')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::once())
             ->method('getTitle')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::once())
             ->method('getTextDomain')
             ->willReturn($textDomain);
@@ -944,10 +1051,10 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        assert($translatePlugin instanceof Translate);
-        $helper = new Htmlify($escapeHtml, $htmlElement, $translatePlugin);
+        assert($translatePlugin instanceof TranslatorInterface);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement, $translatePlugin);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -955,8 +1062,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClasses3(): void
     {
@@ -969,9 +1076,9 @@ final class HtmlifyTest extends TestCase
         $onclick  = (object) ['a' => 'b'];
         $testData = ['test-class1', 'test-class2'];
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -994,10 +1101,10 @@ final class HtmlifyTest extends TestCase
             ->method('getParent');
         $page->expects(self::once())
             ->method('getLabel')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::once())
             ->method('getTitle')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::never())
             ->method('getTextDomain');
         $page->expects(self::once())
@@ -1022,9 +1129,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame($expected, $helper->toHtml('Breadcrumbs', $page));
@@ -1032,8 +1139,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes(): void
     {
@@ -1047,9 +1154,9 @@ final class HtmlifyTest extends TestCase
         $testData   = ['test-class1', 'test-class2'];
         $attributes = ['data-bs-toggle' => 'dropdown', 'role' => 'button', 'aria-expanded' => 'false'];
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -1072,10 +1179,10 @@ final class HtmlifyTest extends TestCase
             ->method('getParent');
         $page->expects(self::once())
             ->method('getLabel')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::once())
             ->method('getTitle')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::never())
             ->method('getTextDomain');
         $page->expects(self::once())
@@ -1092,7 +1199,9 @@ final class HtmlifyTest extends TestCase
             ->willReturn($target);
         $page->expects(self::once())
             ->method('getCustomProperties')
-            ->willReturn(['onClick' => $onclick, 'data-test' => $testData]);
+            ->willReturn(
+                ['onClick' => $onclick, 'data-test' => $testData, 'data-empty' => '', 'data-object' => new ArrayObject()],
+            );
         $page->expects(self::never())
             ->method('hashCode');
         $page->expects(self::never())
@@ -1100,9 +1209,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -1119,8 +1228,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes2(): void
     {
@@ -1132,9 +1241,9 @@ final class HtmlifyTest extends TestCase
         $testData   = ['test-class1', 'test-class2'];
         $attributes = ['data-bs-toggle' => 'dropdown', 'role' => 'button', 'aria-expanded' => 'false'];
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -1157,10 +1266,10 @@ final class HtmlifyTest extends TestCase
             ->method('getParent');
         $page->expects(self::once())
             ->method('getLabel')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::once())
             ->method('getTitle')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::never())
             ->method('getTextDomain');
         $page->expects(self::once())
@@ -1183,9 +1292,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(
@@ -1203,8 +1312,8 @@ final class HtmlifyTest extends TestCase
 
     /**
      * @throws Exception
-     * @throws InvalidArgumentException
      * @throws RuntimeException
+     * @throws InvalidArgumentException
      */
     public function testHtmlifyWithArrayOfClassesAndAttributes3(): void
     {
@@ -1216,9 +1325,9 @@ final class HtmlifyTest extends TestCase
         $testData   = ['test-class1', 'test-class2'];
         $attributes = ['data-bs-toggle' => 'dropdown', 'role' => 'button', 'aria-expanded' => 'false'];
 
-        $escapeHtml = $this->createMock(EscapeHtml::class);
+        $escapeHtml = $this->createMock(EscaperInterface::class);
         $escapeHtml->expects(self::never())
-            ->method('__invoke');
+            ->method('escapeHtml');
 
         $htmlElement = $this->createMock(HtmlElementInterface::class);
         $htmlElement->expects(self::once())
@@ -1241,10 +1350,10 @@ final class HtmlifyTest extends TestCase
             ->method('getParent');
         $page->expects(self::once())
             ->method('getLabel')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::once())
             ->method('getTitle')
-            ->willReturn(value: null);
+            ->willReturn(null);
         $page->expects(self::never())
             ->method('getTextDomain');
         $page->expects(self::once())
@@ -1268,9 +1377,9 @@ final class HtmlifyTest extends TestCase
         $page->expects(self::never())
             ->method('setParent');
 
-        assert($escapeHtml instanceof EscapeHtml);
+        assert($escapeHtml instanceof EscaperInterface);
         assert($htmlElement instanceof HtmlElementInterface);
-        $helper = new Htmlify($escapeHtml, $htmlElement);
+        $helper = new Htmlify(new EscapeHtml($escapeHtml), $htmlElement);
 
         assert($page instanceof PageInterface);
         self::assertSame(

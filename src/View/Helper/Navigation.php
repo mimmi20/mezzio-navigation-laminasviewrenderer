@@ -18,15 +18,8 @@ use Laminas\ServiceManager\Exception\ServiceNotFoundException;
 use Laminas\Stdlib\Exception\DomainException;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Laminas\View\Exception;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
-use Laminas\View\Renderer\RendererInterface as Renderer;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\AbstractHelper;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Links;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Menu;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Sitemap;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
 use Override;
 
@@ -59,8 +52,8 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
     /**
      * Whether Authorization should be injected when proxying
      */
-    private bool $injectAuthorization                     = true;
-    private ViewHelperPluginManager | null $pluginManager = null;
+    private bool $injectAuthorization           = true;
+    private PluginManager | null $pluginManager = null;
 
     /**
      * Magic overload: Proxy to other navigation helpers or the container
@@ -121,11 +114,11 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      * {@link \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation}.
      *
      * @param string $proxy  helper name
-     * @param bool   $strict [optional] whether exceptions should be thrown if something goes wrong. Default is true.
+     * @param bool   $strict [optional] whether an exception should be thrown if no helper is registered for $proxy. Default is true.
      *
-     * @return ViewHelperInterface|null helper instance
+     * @return ViewHelperInterface|null helper instance, or null if $strict is false and no plugin manager is set or no helper is registered for $proxy
      *
-     * @throws Exception\RuntimeException if $strict is true and helper cannot be found
+     * @throws Exception\RuntimeException if $strict is true and the helper cannot be found, or if a registered helper cannot be loaded (regardless of $strict)
      *
      * @api
      */
@@ -191,14 +184,8 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      *
      * @throws void
      */
-    public function setPluginManager(ViewHelperPluginManager $pluginManager): void
+    public function setPluginManager(PluginManager $pluginManager): void
     {
-        $renderer = $this->getView();
-
-        if ($renderer) {
-            $pluginManager->setRenderer($renderer);
-        }
-
         $this->pluginManager = $pluginManager;
     }
 
@@ -207,43 +194,26 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      *
      * @api
      */
-    public function getPluginManager(): ViewHelperPluginManager | null
+    public function getPluginManager(): PluginManager | null
     {
         return $this->pluginManager;
-    }
-
-    /**
-     * Set the View object
-     *
-     * @throws void
-     */
-    #[Override]
-    public function setView(Renderer $view): self
-    {
-        parent::setView($view);
-
-        if ($this->pluginManager instanceof ViewHelperPluginManager) {
-            $this->pluginManager->setRenderer($view);
-        }
-
-        return $this;
     }
 
     /**
      * Returns the helper matching $proxy
      *
      * The helper must implement the interface
-     * {@link \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface}.
+     * {@link \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface}.
      *
      * @param string $proxy helper name
      *
-     * @return ViewHelperInterface|null helper instance
+     * @return ViewHelperInterface|null helper instance, or null if no plugin manager is set or no helper is registered for $proxy
      *
-     * @throws Exception\RuntimeException
+     * @throws Exception\RuntimeException if a registered helper cannot be loaded
      */
     private function findHelperNonStrict(string $proxy): ViewHelperInterface | null
     {
-        if (!$this->pluginManager instanceof ViewHelperPluginManager) {
+        if (!$this->pluginManager instanceof PluginManager) {
             return null;
         }
 
@@ -272,7 +242,7 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      * Returns the helper matching $proxy
      *
      * The helper must implement the interface
-     * {@link \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface}.
+     * {@link \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface}.
      *
      * @param string $proxy helper name
      *
@@ -282,7 +252,7 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      */
     private function findHelperStrict(string $proxy): ViewHelperInterface
     {
-        if (!$this->pluginManager instanceof ViewHelperPluginManager) {
+        if (!$this->pluginManager instanceof PluginManager) {
             throw new Exception\RuntimeException(
                 sprintf('Failed to find plugin for %s, no PluginManager set', $proxy),
             );

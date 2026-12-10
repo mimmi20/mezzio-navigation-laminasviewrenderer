@@ -18,6 +18,7 @@ use Laminas\ServiceManager\Exception\ServiceNotFoundException;
 use Laminas\Stdlib\Exception\InvalidArgumentException;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParser;
 use Mimmi20\Mezzio\Navigation\Navigation as MezzioNavigation;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -75,7 +76,7 @@ final class ContainerParserTest extends TestCase
         $serviceLocator->expects(self::once())
             ->method('has')
             ->with(MezzioNavigation::class)
-            ->willReturn(value: true);
+            ->willReturn(true);
         $serviceLocator->expects(self::once())
             ->method('get')
             ->with(MezzioNavigation::class)
@@ -105,10 +106,38 @@ final class ContainerParserTest extends TestCase
         $serviceLocator->expects(self::once())
             ->method('has')
             ->with(MezzioNavigation::class)
-            ->willReturn(value: true);
+            ->willReturn(true);
         $serviceLocator->expects(self::once())
             ->method('get')
             ->with(MezzioNavigation::class)
+            ->willReturn($container);
+
+        assert($serviceLocator instanceof ContainerInterface);
+        $helper = new ContainerParser($serviceLocator);
+
+        self::assertSame($container, $helper->parseContainer('default'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     */
+    public function testParseContainerWithStringDefaultFoundWithOldServiceName(): void
+    {
+        $container = self::createStub(\Mimmi20\Mezzio\Navigation\ContainerInterface::class);
+
+        $serviceLocator = $this->createMock(ContainerInterface::class);
+        $serviceLocator->expects(self::exactly(2))
+            ->method('has')
+            ->willReturnMap(
+                [
+                    [MezzioNavigation::class, false],
+                    ['navigation', true],
+                ],
+            );
+        $serviceLocator->expects(self::once())
+            ->method('get')
+            ->with('navigation')
             ->willReturn($container);
 
         assert($serviceLocator instanceof ContainerInterface);
@@ -160,17 +189,18 @@ final class ContainerParserTest extends TestCase
     }
 
     /** @throws InvalidArgumentException */
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testParseContainerWithStringDefaultNotFound3(): void
     {
         $serviceLocator = $this->createMock(ContainerInterface::class);
         $serviceLocator->expects(self::once())
             ->method('has')
             ->with(MezzioNavigation::class)
-            ->willReturn(value: true);
+            ->willReturn(true);
         $serviceLocator->expects(self::once())
             ->method('get')
             ->with(MezzioNavigation::class)
-            ->willReturn(value: null);
+            ->willReturn(null);
 
         assert($serviceLocator instanceof ContainerInterface);
         $helper = new ContainerParser($serviceLocator);

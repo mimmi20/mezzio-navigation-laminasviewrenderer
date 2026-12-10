@@ -14,18 +14,19 @@ declare(strict_types = 1);
 namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
 
 use Laminas\ServiceManager\Factory\FactoryInterface;
+use Laminas\ServiceManager\ServiceManager;
+use Laminas\Stdlib\ArrayUtils;
 use Override;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 use function array_key_exists;
-use function assert;
 use function is_array;
 
+/** @phpstan-import-type ServiceManagerConfiguration from ServiceManager */
 final class PluginManagerFactory implements FactoryInterface
 {
     /**
-     * @param string                    $requestedName
      * @param array<string, mixed>|null $options
      *
      * @throws ContainerExceptionInterface
@@ -35,38 +36,47 @@ final class PluginManagerFactory implements FactoryInterface
     #[Override]
     public function __invoke(
         ContainerInterface $container,
-        $requestedName,
+        string $requestedName,
         array | null $options = null,
     ): PluginManager {
-        $pluginManager = new PluginManager($container, $options ?? []);
-        assert($pluginManager instanceof PluginManager);
+        $helperConfig = $this->getHelperConfig($container);
 
-        // If this is in a zend-mvc application, the ServiceListener will inject
+        // ArrayUtils::merge() appends list entries (initializers, abstract factories,
+        // delegator lists) instead of replacing them by index, while named entries
+        // (aliases, services, factories, ...) from $options still take precedence.
+        // phpcs:disable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion -- ServiceManagerConfiguration is a type alias, not a class
+        /** @var ServiceManagerConfiguration $config */
+        $config = $options === null ? $helperConfig : ArrayUtils::merge($helperConfig, $options);
+        // phpcs:enable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion
+
+        return new PluginManager($container, $config);
+    }
+
+    /**
+     * Reads the navigation helper configuration from the application config
+     *
+     * @return array<mixed>
+     *
+     * @throws ContainerExceptionInterface
+     */
+    private function getHelperConfig(ContainerInterface $container): array
+    {
+        // If this is in a laminas-mvc application, the ServiceListener will inject
         // merged configuration during bootstrap.
-        if ($container->has('ServiceListener')) {
-            return $pluginManager;
-        }
-
-        // If we do not have a config service, nothing more to do
-        if (!$container->has('config')) {
-            return $pluginManager;
+        if ($container->has('ServiceListener') || !$container->has('config')) {
+            return [];
         }
 
         $config = $container->get('config');
 
-        assert(is_array($config));
-
-        // If we do not have navigation helper configuration, nothing more to do
         if (
-            !array_key_exists('navigation_helpers', $config)
+            !is_array($config)
+            || !array_key_exists('navigation_helpers', $config)
             || !is_array($config['navigation_helpers'])
         ) {
-            return $pluginManager;
+            return [];
         }
 
-        // Wire service configuration for navigation helpers
-        $pluginManager->configure($config['navigation_helpers']);
-
-        return $pluginManager;
+        return $config['navigation_helpers'];
     }
 }

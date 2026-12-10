@@ -11,70 +11,64 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use AssertionError;
-use Laminas\I18n\View\Helper\Translate;
+use Laminas\Escaper\EscaperInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
+use Laminas\ServiceManager\ServiceManager;
+use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Helper\EscapeHtml;
-use Laminas\View\Helper\HelperInterface;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Laminas\View\HelperPluginManagerInterface;
+use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
+use Mezzio\Template\Exception\InvalidArgumentException as TemplateInvalidArgumentException;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\BreadcrumbsFactory;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\AbstractBreadcrumbs;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\BreadcrumbsFactory;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
+use ReflectionProperty;
 
 final class BreadcrumbsFactoryTest extends TestCase
 {
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
+     * @throws TemplateInvalidArgumentException
      */
     public function testInvocationWithTranslator(): void
     {
         $htmlify         = self::createStub(HtmlifyInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $translatePlugin = self::createStub(Translate::class);
-        $escapePlugin    = self::createStub(EscapeHtml::class);
-        $renderer        = self::createStub(LaminasViewRenderer::class);
-
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('has')
-            ->with(Translate::class)
-            ->willReturn(value: true);
-        $matcher = self::exactly(2);
-        $viewHelperPluginManager->expects($matcher)
-            ->method('get')
-            ->willReturnCallback(
-                static function (string $name, array | null $options = null) use ($matcher, $translatePlugin, $escapePlugin): HelperInterface {
-                    $invocation = $matcher->numberOfInvocations();
-
-                    match ($invocation) {
-                        1 => self::assertSame(Translate::class, $name, (string) $invocation),
-                        default => self::assertSame(EscapeHtml::class, $name, (string) $invocation),
-                    };
-
-                    self::assertNull($options, (string) $invocation);
-
-                    return match ($invocation) {
-                        1 => $translatePlugin,
-                        default => $escapePlugin,
-                    };
-                },
-            );
+        $translator      = self::createStub(TranslatorInterface::class);
+        $escaper         = new EscapeHtml(self::createStub(EscaperInterface::class));
+        $plugin          = new ViewHelperPluginManager(
+            new ServiceManager(),
+            ['services' => [EscapeHtml::class => $escaper]],
+        );
+        $renderer        = new LaminasViewRenderer(
+            self::createStub(RendererInterface::class),
+            self::createStub(HelperPluginManagerInterface::class),
+            layout: null,
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
-        $matcher   = self::exactly(4);
+        $container->expects(self::once())
+            ->method('has')
+            ->with(TranslatorInterface::class)
+            ->willReturn(true);
+        $matcher = self::exactly(5);
         $container->expects($matcher)
             ->method('get')
             ->willReturnCallback(
-                static function (string $id) use ($matcher, $viewHelperPluginManager, $htmlify, $containerParser, $renderer): mixed {
+                static function (string $id) use ($matcher, $plugin, $translator, $htmlify, $containerParser, $renderer): mixed {
                     $invocation = $matcher->numberOfInvocations();
 
                     match ($invocation) {
@@ -83,8 +77,9 @@ final class BreadcrumbsFactoryTest extends TestCase
                             $id,
                             (string) $invocation,
                         ),
-                        2 => self::assertSame(HtmlifyInterface::class, $id, (string) $invocation),
-                        3 => self::assertSame(
+                        2 => self::assertSame(TranslatorInterface::class, $id, (string) $invocation),
+                        3 => self::assertSame(HtmlifyInterface::class, $id, (string) $invocation),
+                        4 => self::assertSame(
                             ContainerParserInterface::class,
                             $id,
                             (string) $invocation,
@@ -97,9 +92,10 @@ final class BreadcrumbsFactoryTest extends TestCase
                     };
 
                     return match ($invocation) {
-                        1 => $viewHelperPluginManager,
-                        2 => $htmlify,
-                        3 => $containerParser,
+                        1 => $plugin,
+                        2 => $translator,
+                        3 => $htmlify,
+                        4 => $containerParser,
                         default => $renderer,
                     };
                 },
@@ -108,35 +104,42 @@ final class BreadcrumbsFactoryTest extends TestCase
         $helper = (new BreadcrumbsFactory())($container);
 
         self::assertInstanceOf(Breadcrumbs::class, $helper);
+        self::assertSame(
+            $escaper,
+            (new ReflectionProperty(AbstractBreadcrumbs::class, 'escaper'))->getValue($helper),
+        );
     }
 
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
+     * @throws TemplateInvalidArgumentException
      */
     public function testInvocationWithoutTranslator(): void
     {
         $htmlify         = self::createStub(HtmlifyInterface::class);
         $containerParser = self::createStub(ContainerParserInterface::class);
-        $escapePlugin    = self::createStub(EscapeHtml::class);
-        $renderer        = self::createStub(LaminasViewRenderer::class);
-
-        $viewHelperPluginManager = $this->createMock(ViewHelperPluginManager::class);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('has')
-            ->with(Translate::class)
-            ->willReturn(value: false);
-        $viewHelperPluginManager->expects(self::once())
-            ->method('get')
-            ->with(EscapeHtml::class)
-            ->willReturn($escapePlugin);
+        $escaper         = new EscapeHtml(self::createStub(EscaperInterface::class));
+        $plugin          = new ViewHelperPluginManager(
+            new ServiceManager(),
+            ['services' => [EscapeHtml::class => $escaper]],
+        );
+        $renderer        = new LaminasViewRenderer(
+            self::createStub(RendererInterface::class),
+            self::createStub(HelperPluginManagerInterface::class),
+            layout: null,
+        );
 
         $container = $this->createMock(ServiceLocatorInterface::class);
-        $matcher   = self::exactly(4);
+        $container->expects(self::once())
+            ->method('has')
+            ->with(TranslatorInterface::class)
+            ->willReturn(false);
+        $matcher = self::exactly(4);
         $container->expects($matcher)
             ->method('get')
             ->willReturnCallback(
-                static function (string $id) use ($matcher, $viewHelperPluginManager, $htmlify, $containerParser, $renderer): mixed {
+                static function (string $id) use ($matcher, $plugin, $htmlify, $containerParser, $renderer): mixed {
                     $invocation = $matcher->numberOfInvocations();
 
                     match ($invocation) {
@@ -159,7 +162,7 @@ final class BreadcrumbsFactoryTest extends TestCase
                     };
 
                     return match ($invocation) {
-                        1 => $viewHelperPluginManager,
+                        1 => $plugin,
                         2 => $htmlify,
                         3 => $containerParser,
                         default => $renderer,
@@ -170,12 +173,17 @@ final class BreadcrumbsFactoryTest extends TestCase
         $helper = (new BreadcrumbsFactory())($container);
 
         self::assertInstanceOf(Breadcrumbs::class, $helper);
+        self::assertSame(
+            $escaper,
+            (new ReflectionProperty(AbstractBreadcrumbs::class, 'escaper'))->getValue($helper),
+        );
     }
 
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
      */
+    #[RequiresSetting(setting: 'zend.assertions', value: '1')]
     public function testInvocationWithAssertionError(): void
     {
         $container = $this->createMock(ContainerInterface::class);

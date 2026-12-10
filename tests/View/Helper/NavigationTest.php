@@ -15,19 +15,24 @@ namespace Mimmi20Test\Mezzio\Navigation\LaminasView\View\Helper;
 
 use Laminas\ServiceManager\Exception\InvalidServiceException;
 use Laminas\ServiceManager\Exception\ServiceNotFoundException;
+use Laminas\ServiceManager\ServiceManager;
 use Laminas\Stdlib\Exception\DomainException;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
-use Laminas\View\HelperPluginManager;
-use Laminas\View\Renderer\PhpRenderer;
-use Laminas\View\Renderer\RendererInterface;
 use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\MenuInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
+use Mimmi20\Mezzio\Navigation\Page\Uri;
 use Override;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 
@@ -47,12 +52,7 @@ final class NavigationTest extends TestCase
     /** @throws Exception */
     public function testSetPluginManager(): void
     {
-        $view = self::createStub(RendererInterface::class);
-
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('setRenderer')
-            ->with($view);
+        $pluginManager = $this->createPluginManager();
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
@@ -62,48 +62,13 @@ final class NavigationTest extends TestCase
         $containerParser->expects(self::never())
             ->method('parseContainer');
 
-        assert($htmlify instanceof HtmlifyInterface);
-        assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        assert($pluginManager instanceof HelperPluginManager);
+        self::assertNull($helper->getPluginManager());
+
         $helper->setPluginManager($pluginManager);
 
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        self::assertSame($view, $helper->getView());
-    }
-
-    /** @throws Exception */
-    public function testSetPluginManager2(): void
-    {
-        $view = self::createStub(RendererInterface::class);
-
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('setRenderer')
-            ->with($view);
-
-        $htmlify = $this->createMock(HtmlifyInterface::class);
-        $htmlify->expects(self::never())
-            ->method('toHtml');
-
-        $containerParser = $this->createMock(ContainerParserInterface::class);
-        $containerParser->expects(self::never())
-            ->method('parseContainer');
-
-        assert($htmlify instanceof HtmlifyInterface);
-        assert($containerParser instanceof ContainerParserInterface);
-        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
-
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        assert($pluginManager instanceof HelperPluginManager);
-        $helper->setPluginManager($pluginManager);
-
-        self::assertSame($view, $helper->getView());
+        self::assertSame($pluginManager, $helper->getPluginManager());
     }
 
     /** @throws Exception */
@@ -191,7 +156,7 @@ final class NavigationTest extends TestCase
      */
     public function testFindHelperNotInPluginManager(): void
     {
-        $proxy = 'menu';
+        $proxy = 'foo';
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
@@ -205,13 +170,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::exactly(2))
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: false);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager();
         $helper->setPluginManager($pluginManager);
 
         self::assertNull($helper->findHelper($proxy, strict: false));
@@ -229,7 +188,7 @@ final class NavigationTest extends TestCase
      */
     public function testFindHelperNotInPluginManager2(): void
     {
-        $proxy = 'menu';
+        $proxy = 'foo';
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
@@ -243,13 +202,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::exactly(2))
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: false);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager();
         $helper->setPluginManager($pluginManager);
 
         self::assertNull($helper->findHelper($proxy, strict: false));
@@ -279,17 +232,9 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willThrowException($exception);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(
+            factories: [Menu::class => static fn (): never => throw $exception],
+        );
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -300,7 +245,9 @@ final class NavigationTest extends TestCase
     }
 
     /** @throws RuntimeException */
-    public function testFindHelperExceptionInPluginManager4(): void
+    #[TestWith(data: [true])]
+    #[TestWith(data: [false])]
+    public function testFindHelperExceptionInPluginManager4(bool $strict): void
     {
         $proxy     = 'menu';
         $exception = new InvalidServiceException('test');
@@ -317,24 +264,16 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willThrowException($exception);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(
+            factories: [Menu::class => static fn (): never => throw $exception],
+        );
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage(sprintf('Failed to load plugin for %s', $proxy));
         $this->expectExceptionCode(0);
 
-        $helper->findHelper($proxy);
+        $helper->findHelper($proxy, strict: $strict);
     }
 
     /**
@@ -363,7 +302,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $menu    = $this->createMock(Navigation\ViewHelperInterface::class);
+        $menu    = $this->createMock(ViewHelperInterface::class);
         $matcher = self::exactly(4);
         $menu->expects($matcher)
             ->method('setContainer')
@@ -379,25 +318,15 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::exactly(3))
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::exactly(3))
-            ->method('get')
-            ->with($proxy)
-            ->willReturn($menu);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
         $helper->setContainer($container1);
 
@@ -424,7 +353,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $menu    = $this->createMock(Navigation\ViewHelperInterface::class);
+        $menu    = $this->createMock(ViewHelperInterface::class);
         $matcher = self::exactly(4);
         $menu->expects($matcher)
             ->method('setContainer')
@@ -444,28 +373,18 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setRoles')
             ->with([$role]);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::exactly(3))
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::exactly(3))
-            ->method('get')
-            ->with($proxy)
-            ->willReturn($menu);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
         $helper->setRoles([$role]);
 
@@ -481,7 +400,8 @@ final class NavigationTest extends TestCase
      */
     public function testRenderExceptionInPluginManager(): void
     {
-        $proxy = 'menu';
+        $exception = new ServiceNotFoundException('test');
+        $proxy     = 'menu';
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
@@ -495,17 +415,9 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willThrowException(new ServiceNotFoundException('test'));
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(factories: [
+            Menu::class => static fn (): never => throw $exception,
+        ]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -522,7 +434,6 @@ final class NavigationTest extends TestCase
      */
     public function testRender(): void
     {
-        $proxy     = 'menu';
         $container = null;
         $rendered  = '';
 
@@ -538,7 +449,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $menu    = $this->createMock(Navigation\ViewHelperInterface::class);
+        $menu    = $this->createMock(ViewHelperInterface::class);
         $matcher = self::exactly(2);
         $menu->expects($matcher)
             ->method('setContainer')
@@ -558,29 +469,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('render')
             ->with($container)
             ->willReturn($rendered);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willReturn($menu);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         self::assertSame($rendered, $helper->render($container));
@@ -592,7 +493,6 @@ final class NavigationTest extends TestCase
      */
     public function testRenderWithException(): void
     {
-        $proxy     = 'menu';
         $container = null;
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
@@ -607,7 +507,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $menu    = $this->createMock(Navigation\ViewHelperInterface::class);
+        $menu    = $this->createMock(ViewHelperInterface::class);
         $matcher = self::exactly(2);
         $menu->expects($matcher)
             ->method('setContainer')
@@ -627,29 +527,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('render')
             ->with($container)
             ->willThrowException(new \Laminas\Stdlib\Exception\InvalidArgumentException('test'));
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willReturn($menu);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -665,7 +555,6 @@ final class NavigationTest extends TestCase
      */
     public function testRenderWithException2(): void
     {
-        $proxy     = 'menu';
         $container = null;
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
@@ -680,7 +569,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $menu    = $this->createMock(Navigation\ViewHelperInterface::class);
+        $menu    = $this->createMock(ViewHelperInterface::class);
         $matcher = self::exactly(2);
         $menu->expects($matcher)
             ->method('setContainer')
@@ -700,29 +589,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('render')
             ->with($container)
             ->willThrowException(new DomainException('test'));
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willReturn($menu);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -735,7 +614,8 @@ final class NavigationTest extends TestCase
     /** @throws void */
     public function testCallExceptionInPluginManager(): void
     {
-        $proxy = 'menu';
+        $exception = new ServiceNotFoundException('test');
+        $proxy     = 'menu';
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())
@@ -749,17 +629,9 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willThrowException(new ServiceNotFoundException('test'));
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(factories: [
+            Menu::class => static fn (): never => throw $exception,
+        ]);
         $helper->setPluginManager($pluginManager);
 
         $this->expectException(RuntimeException::class);
@@ -788,7 +660,7 @@ final class NavigationTest extends TestCase
         assert($containerParser instanceof ContainerParserInterface);
         $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
 
-        $menu    = $this->createMock(Navigation\MenuInterface::class);
+        $menu    = $this->createMock(MenuInterface::class);
         $matcher = self::exactly(2);
         $menu->expects($matcher)
             ->method('setContainer')
@@ -808,29 +680,19 @@ final class NavigationTest extends TestCase
             );
         $menu->expects(self::once())
             ->method('hasAuthorization')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('setAuthorization')
             ->with(null);
         $menu->expects(self::once())
             ->method('hasRoles')
-            ->willReturn(value: false);
+            ->willReturn(false);
         $menu->expects(self::once())
             ->method('__invoke')
             ->with($arguments)
             ->willReturn($rendered);
 
-        $pluginManager = $this->createMock(HelperPluginManager::class);
-        $pluginManager->expects(self::once())
-            ->method('has')
-            ->with($proxy)
-            ->willReturn(value: true);
-        $pluginManager->expects(self::once())
-            ->method('get')
-            ->with($proxy)
-            ->willReturn($menu);
-
-        assert($pluginManager instanceof HelperPluginManager);
+        $pluginManager = $this->createPluginManager(services: [Menu::class => $menu]);
         $helper->setPluginManager($pluginManager);
 
         self::assertSame($rendered, $helper->{$proxy}($arguments));
@@ -1017,31 +879,6 @@ final class NavigationTest extends TestCase
         self::assertTrue($helper->hasAuthorization());
     }
 
-    /** @throws Exception */
-    public function testSetView(): void
-    {
-        $view = self::createStub(RendererInterface::class);
-
-        $htmlify = $this->createMock(HtmlifyInterface::class);
-        $htmlify->expects(self::never())
-            ->method('toHtml');
-
-        $containerParser = $this->createMock(ContainerParserInterface::class);
-        $containerParser->expects(self::never())
-            ->method('parseContainer');
-
-        assert($htmlify instanceof HtmlifyInterface);
-        assert($containerParser instanceof ContainerParserInterface);
-        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
-
-        self::assertNull($helper->getView());
-
-        assert($view instanceof RendererInterface);
-        $helper->setView($view);
-
-        self::assertSame($view, $helper->getView());
-    }
-
     /**
      * @throws Exception
      * @throws InvalidArgumentException
@@ -1191,7 +1028,7 @@ final class NavigationTest extends TestCase
         $page->expects(self::once())
             ->method('isVisible')
             ->with(false)
-            ->willReturn(value: false);
+            ->willReturn(false);
         $page->expects(self::never())
             ->method('getResource');
         $page->expects(self::never())
@@ -1253,6 +1090,197 @@ final class NavigationTest extends TestCase
      * @throws RuntimeException
      * @throws InvalidArgumentException
      */
+    public function testFindHelperInjectsOncePerHelperAndContainer(): void
+    {
+        $role = 'test';
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $container1 = self::createStub(ContainerInterface::class);
+        $container2 = self::createStub(ContainerInterface::class);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::exactly(2))
+            ->method('parseContainer')
+            ->willReturnArgument(0);
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        // menu is injected twice: once for each container
+        $menu = $this->createMock(ViewHelperInterface::class);
+        $menu->expects(self::exactly(4))
+            ->method('setContainer');
+        $menu->expects(self::exactly(2))
+            ->method('setUseAuthorization')
+            ->with(false);
+        $menu->expects(self::exactly(2))
+            ->method('hasRoles')
+            ->willReturn(true);
+        $menu->expects(self::never())
+            ->method('setRoles');
+
+        // breadcrumbs shares the container with menu, but has to be injected on its own
+        $breadcrumbs = $this->createMock(ViewHelperInterface::class);
+        $breadcrumbs->expects(self::exactly(2))
+            ->method('setContainer');
+        $breadcrumbs->expects(self::once())
+            ->method('setUseAuthorization')
+            ->with(false);
+        $breadcrumbs->expects(self::once())
+            ->method('hasRoles')
+            ->willReturn(false);
+        $breadcrumbs->expects(self::once())
+            ->method('setRoles')
+            ->with([$role]);
+
+        $pluginManager = $this->createPluginManager(
+            services: [Menu::class => $menu, Breadcrumbs::class => $breadcrumbs],
+        );
+        $helper->setPluginManager($pluginManager);
+        $helper->setRoles([$role]);
+
+        $helper->setContainer($container1);
+
+        self::assertSame($menu, $helper->findHelper('menu'));
+        self::assertSame($breadcrumbs, $helper->findHelper('breadcrumbs'));
+
+        $helper->setContainer($container2);
+
+        self::assertSame($menu, $helper->findHelper('menu'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\InvalidArgumentException
+     */
+    public function testFindActiveWithMaxDepthZero(): void
+    {
+        $child = new Uri();
+        $child->setActive(active: true);
+
+        $parent = new Uri();
+        $parent->addPage($child);
+
+        $container = new \Mimmi20\Mezzio\Navigation\Navigation();
+        $container->addPage($parent);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::exactly(2))
+            ->method('parseContainer')
+            ->with($container)
+            ->willReturn($container);
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        self::assertSame(['page' => $parent, 'depth' => 0], $helper->findActive($container, 0, 0));
+        self::assertSame(['page' => $child, 'depth' => 1], $helper->findActive($container, 0, -1));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\InvalidArgumentException
+     */
+    public function testFindActiveIgnoresParentOfInvisibleActivePage(): void
+    {
+        $child = new Uri();
+        $child->setActive(active: true);
+        $child->setVisible(visible: false);
+
+        $parent = new Uri();
+        $parent->addPage($child);
+
+        $container = new \Mimmi20\Mezzio\Navigation\Navigation();
+        $container->addPage($parent);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::once())
+            ->method('parseContainer')
+            ->with($container)
+            ->willReturn($container);
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        self::assertSame([], $helper->findActive($container));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     */
+    public function testAcceptStopsAtFirstGrantedRole(): void
+    {
+        $resource  = 'testResource';
+        $privilege = 'testPrivilege';
+        $role1     = 'testRole1';
+        $role2     = 'testRole2';
+
+        $page = $this->createMock(PageInterface::class);
+        $page->expects(self::once())
+            ->method('isVisible')
+            ->with(false)
+            ->willReturn(true);
+        $page->expects(self::once())
+            ->method('getResource')
+            ->willReturn($resource);
+        $page->expects(self::once())
+            ->method('getPrivilege')
+            ->willReturn($privilege);
+        $page->expects(self::once())
+            ->method('getParent')
+            ->willReturn(null);
+
+        $auth = $this->createMock(AuthorizationInterface::class);
+        $auth->expects(self::once())
+            ->method('isGranted')
+            ->with($role1, $resource, $privilege)
+            ->willReturn(true);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        $helper->setUseAuthorization();
+        $helper->setRoles([$role1, $role2]);
+
+        assert($auth instanceof AuthorizationInterface);
+        $helper->setAuthorization($auth);
+
+        self::assertTrue($helper->accept($page));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
     public function testHtmlify(): void
     {
         $expected = '<a idEscaped="testIdEscaped" titleEscaped="testTitleTranslatedAndEscaped" classEscaped="testClassEscaped" hrefEscaped="#Escaped">testLabelTranslatedAndEscaped</a>';
@@ -1302,15 +1330,6 @@ final class NavigationTest extends TestCase
 
         $helper->setContainer($name);
 
-        $view = $this->createMock(PhpRenderer::class);
-        $view->expects(self::never())
-            ->method('plugin');
-        $view->expects(self::never())
-            ->method('getHelperPluginManager');
-
-        assert($view instanceof PhpRenderer);
-        $helper->setView($view);
-
         assert(
             $page instanceof PageInterface,
             sprintf(
@@ -1346,5 +1365,19 @@ final class NavigationTest extends TestCase
         $helper->setIndent('    ');
 
         self::assertSame('    ', $helper->getIndent());
+    }
+
+    /**
+     * @param array<string, ViewHelperInterface>                     $services
+     * @param array<string, callable(): (never|ViewHelperInterface)> $factories
+     *
+     * @throws void
+     */
+    private function createPluginManager(array $services = [], array $factories = []): PluginManager
+    {
+        return new PluginManager(
+            new ServiceManager(),
+            ['services' => $services, 'factories' => $factories],
+        );
     }
 }

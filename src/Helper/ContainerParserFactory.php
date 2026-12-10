@@ -22,7 +22,6 @@ final class ContainerParserFactory implements FactoryInterface
     /**
      * Create and return a navigation view helper instance.
      *
-     * @param string            $requestedName
      * @param array<mixed>|null $options
      *
      * @throws void
@@ -32,7 +31,7 @@ final class ContainerParserFactory implements FactoryInterface
     #[Override]
     public function __invoke(
         ContainerInterface $container,
-        $requestedName,
+        string $requestedName,
         array | null $options = null,
     ): ContainerParser {
         return new ContainerParser($container);

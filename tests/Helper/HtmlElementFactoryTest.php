@@ -13,6 +13,9 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\LaminasView\Helper\HtmlElement\Helper;
 
+use Laminas\Escaper\Escaper;
+use Laminas\Escaper\Exception\InvalidArgumentException;
+use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\Helper\HtmlAttributes;
 use Laminas\View\HelperPluginManager;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElement;
@@ -29,18 +32,16 @@ final class HtmlElementFactoryTest extends TestCase
     /**
      * @throws Exception
      * @throws ContainerExceptionInterface
+     * @throws InvalidArgumentException
      */
     public function testInvocation(): void
     {
-        $htmlAttributes = self::createStub(HtmlAttributes::class);
+        $htmlAttributes = new HtmlAttributes(new Escaper());
 
-        $helperPluginManager = $this->createMock(HelperPluginManager::class);
-        $helperPluginManager->expects(self::once())
-            ->method('get')
-            ->with(HtmlAttributes::class, null)
-            ->willReturn($htmlAttributes);
-        $helperPluginManager->expects(self::never())
-            ->method('has');
+        $helperPluginManager = new HelperPluginManager(
+            new ServiceManager(),
+            ['services' => [HtmlAttributes::class => $htmlAttributes]],
+        );
 
         $container = $this->createMock(ContainerInterface::class);
         $container->expects(self::once())

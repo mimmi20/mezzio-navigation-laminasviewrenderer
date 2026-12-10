@@ -11,7 +11,7 @@
 
 declare(strict_types = 1);
 
-namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
+namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper;
 
 use ErrorException;
 use Laminas\View\Exception;
@@ -119,12 +119,11 @@ interface LinksInterface extends ViewHelperInterface
     /**
      * Renders the given $page as a link element, with $attrib = $relation
      *
-     * @param PageInterface             $page     the page to render the link for
-     * @param 'rel'|'rev'               $attrib   the attribute to use for $type, either 'rel' or 'rev'
-     * @param value-of<self::RELATIONS> $relation relation type, muse be one of;
-     *                                alternate, appendix, bookmark, chapter, contents, copyright,
-     *                                glossary, help, home, index, next, prev, section, start, stylesheet,
-     *                                subsection
+     * @param PageInterface $page     the page to render the link for
+     * @param 'rel'|'rev'   $attrib   the attribute to use for $type, either 'rel' or 'rev'
+     * @param string        $relation relation type, e.g. alternate, appendix, bookmark, chapter, contents,
+     *                                copyright, glossary, help, home, index, next, prev, section, start,
+     *                                stylesheet, subsection, or a custom type
      *
      * @throws Exception\DomainException
      */
@@ -154,7 +153,7 @@ interface LinksInterface extends ViewHelperInterface
      *
      * @param PageInterface $page page to find links for
      *
-     * @return array<string, array<int|string, array<int|string, PageInterface>>>
+     * @return array{rel: array<string, non-empty-array<int, PageInterface>>, rev: array<string, non-empty-array<int, PageInterface>>}
      *
      * @throws InvalidArgumentException
      */
@@ -166,9 +165,9 @@ interface LinksInterface extends ViewHelperInterface
      * This method will first look for relations in the page instance, then
      * by searching the root container if nothing was found in the page.
      *
-     * @param PageInterface             $page page to find relations for
-     * @param 'rel'|'rev'               $rel  relation, "rel" or "rev"
-     * @param value-of<self::RELATIONS> $type link type, e.g. 'start', 'next'
+     * @param PageInterface $page page to find relations for
+     * @param 'rel'|'rev'   $rel  relation, "rel" or "rev"
+     * @param string        $type link type, e.g. 'start', 'next', or a custom type
      *
      * @return array<int, PageInterface>
      *

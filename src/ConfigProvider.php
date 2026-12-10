@@ -47,8 +47,12 @@ final class ConfigProvider
     {
         return [
             'aliases' => [
+                'breadcrumbs' => View\Helper\Breadcrumbs::class,
+                'links' => View\Helper\Links::class,
+                'menu' => View\Helper\Menu::class,
                 'navigation' => View\Helper\Navigation::class,
                 'Navigation' => View\Helper\Navigation::class,
+                'sitemap' => View\Helper\Sitemap::class,
                 BaseServerUrlHelper::class => ServerUrlHelper::class,
                 'serverurl' => ServerUrlHelper::class,
                 'serverUrl' => ServerUrlHelper::class,
@@ -58,7 +62,11 @@ final class ConfigProvider
                 'Url' => UrlHelper::class,
             ],
             'factories' => [
+                View\Helper\Breadcrumbs::class => View\Helper\BreadcrumbsFactory::class,
+                View\Helper\Links::class => View\Helper\LinksFactory::class,
+                View\Helper\Menu::class => View\Helper\MenuFactory::class,
                 View\Helper\Navigation::class => View\Helper\NavigationFactory::class,
+                View\Helper\Sitemap::class => View\Helper\SitemapFactory::class,
                 UrlHelper::class => View\Helper\UrlHelperFactory::class,
                 ServerUrlHelper::class => View\Helper\ServerUrlHelperFactory::class,
             ],
@@ -76,14 +84,16 @@ final class ConfigProvider
     {
         return [
             'factories' => [
-                View\Helper\Navigation\PluginManager::class => View\Helper\Navigation\PluginManagerFactory::class,
                 Helper\ContainerParser::class => Helper\ContainerParserFactory::class,
+                Helper\ConvertToPages::class => Helper\ConvertToPagesFactory::class,
                 Helper\FindRoot::class => InvokableFactory::class,
                 Helper\Htmlify::class => Helper\HtmlifyFactory::class,
                 Helper\HtmlElement::class => Helper\HtmlElementFactory::class,
+                View\Helper\Navigation\PluginManager::class => View\Helper\Navigation\PluginManagerFactory::class,
             ],
             'aliases' => [
                 Helper\ContainerParserInterface::class => Helper\ContainerParser::class,
+                Helper\ConvertToPagesInterface::class => Helper\ConvertToPages::class,
                 Helper\FindRootInterface::class => Helper\FindRoot::class,
                 Helper\HtmlifyInterface::class => Helper\Htmlify::class,
                 Helper\HtmlElementInterface::class => Helper\HtmlElement::class,

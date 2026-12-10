@@ -13,8 +13,8 @@ declare(strict_types = 1);
 
 namespace Mimmi20\Mezzio\Navigation\LaminasView\Helper;
 
-use Laminas\I18n\View\Helper\Translate;
 use Laminas\ServiceManager\Factory\FactoryInterface;
+use Laminas\Translator\TranslatorInterface;
 use Laminas\View\Helper\EscapeHtml;
 use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
 use Override;
@@ -28,7 +28,6 @@ final class HtmlifyFactory implements FactoryInterface
     /**
      * Create and return a navigation view helper instance.
      *
-     * @param string            $requestedName
      * @param array<mixed>|null $options
      *
      * @throws ContainerExceptionInterface
@@ -36,18 +35,21 @@ final class HtmlifyFactory implements FactoryInterface
      * @phpcsSuppress SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
      */
     #[Override]
-    public function __invoke(ContainerInterface $container, $requestedName, array | null $options = null): Htmlify
-    {
-        $plugin     = $container->get(ViewHelperPluginManager::class);
+    public function __invoke(
+        ContainerInterface $container,
+        string $requestedName,
+        array | null $options = null,
+    ): Htmlify {
         $translator = null;
 
-        assert($plugin instanceof ViewHelperPluginManager);
+        if ($container->has(TranslatorInterface::class)) {
+            $translator = $container->get(TranslatorInterface::class);
 
-        if ($plugin->has(Translate::class)) {
-            $translator = $plugin->get(Translate::class);
-
-            assert($translator instanceof Translate);
+            assert($translator instanceof TranslatorInterface);
         }
+
+        $plugin = $container->get(ViewHelperPluginManager::class);
+        assert($plugin instanceof ViewHelperPluginManager);
 
         $escaper = $plugin->get(EscapeHtml::class);
         $element = $container->get(HtmlElementInterface::class);

@@ -13,228 +13,92 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Compare;
 
+use Laminas\ServiceManager\AbstractSingleInstancePluginManager;
 use Laminas\ServiceManager\Exception\ContainerModificationsNotAllowedException;
+use Laminas\ServiceManager\Exception\CyclicAliasException;
 use Laminas\ServiceManager\Exception\InvalidServiceException;
 use Laminas\ServiceManager\Exception\ServiceNotFoundException;
 use Laminas\ServiceManager\Factory\InvokableFactory;
 use Laminas\ServiceManager\ServiceManager;
 use Laminas\ServiceManager\Test\CommonPluginManagerTrait;
-use Laminas\View\Exception\InvalidHelperException;
-use Laminas\View\HelperPluginManager as ViewHelperPluginManager;
+use Laminas\View\ConfigProvider as LaminasViewConfigProvider;
 use Mezzio\Helper\ServerUrlHelper as BaseServerUrlHelper;
 use Mezzio\Helper\UrlHelper as BaseUrlHelper;
-use Mezzio\LaminasView\HelperPluginManagerFactory;
-use Mezzio\LaminasView\LaminasViewRenderer;
-use Mezzio\LaminasView\LaminasViewRendererFactory;
-use Mezzio\LaminasView\ServerUrlHelper;
-use Mezzio\LaminasView\UrlHelper;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserFactory;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ConvertToPagesFactory;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ConvertToPagesInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\FindRoot;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\FindRootInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementFactory;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlElementInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyFactory;
-use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\Breadcrumbs;
+use Mezzio\LaminasView\ConfigProvider as MezzioLaminasViewConfigProvider;
+use Mezzio\Router\RouterInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\ConfigProvider;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Links;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\ViewHelperInterface;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\NavigationFactory;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ServerUrlHelperFactory;
-use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\UrlHelperFactory;
-use Mimmi20\Mezzio\Navigation\Navigation;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Sitemap;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageFactory;
 use Mimmi20\Mezzio\Navigation\Page\PageFactoryInterface;
-use Mimmi20\Mezzio\Navigation\Service\ConstructedNavigationFactory;
-use Mimmi20\Mezzio\Navigation\Service\DefaultNavigationFactory;
 use Override;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\RequiresPhpunit;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerInterface;
-use Throwable;
 
-use function method_exists;
-
-#[Group(name: 'Compare')]
-#[Group(name: 'Laminas_View')]
-#[RequiresPhpunit(versionRequirement: '< 12.0.0')]
+/** @phpstan-import-type ServiceManagerConfiguration from ServiceManager */
+#[Group(name: 'Compatibility')]
 final class PluginManagerCompatibilityTest extends TestCase
 {
     use CommonPluginManagerTrait;
 
     /**
      * @throws Exception
+     * @throws ContainerModificationsNotAllowedException
+     * @throws CyclicAliasException
      * @throws ServiceNotFoundException
      * @throws InvalidServiceException
-     * @throws ContainerModificationsNotAllowedException
      */
-    public function testInjectsParentContainerIntoHelpers(): void
-    {
-        $sm = new ServiceManager();
-        $sm->setAllowOverride(flag: true);
-
-        $sm->setFactory('Navigation', DefaultNavigationFactory::class);
-        $sm->setFactory('nav_test1', new ConstructedNavigationFactory('nav_test1'));
-        $sm->setFactory('nav_test2', new ConstructedNavigationFactory('nav_test2'));
-        $sm->setFactory('nav_test3', new ConstructedNavigationFactory('nav_test3'));
-        $sm->setFactory(PageFactory::class, InvokableFactory::class);
-        $sm->setAlias(PageFactoryInterface::class, PageFactory::class);
-        $sm->setFactory(
-            'config',
-            static fn (): array => [
-                'navigation' => [
-                    'default' => [],
-                ],
-                'view_helpers' => [
-                    'aliases' => [
-                        'navigation' => \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation::class,
-                        'Navigation' => Navigation::class,
-                        BaseServerUrlHelper::class => ServerUrlHelper::class,
-                        'serverurl' => ServerUrlHelper::class,
-                        'serverUrl' => ServerUrlHelper::class,
-                        'ServerUrl' => ServerUrlHelper::class,
-                        BaseUrlHelper::class => UrlHelper::class,
-                        'url' => UrlHelper::class,
-                        'Url' => UrlHelper::class,
-                    ],
-                    'factories' => [
-                        Navigation::class => NavigationFactory::class,
-                        UrlHelper::class => UrlHelperFactory::class,
-                        ServerUrlHelper::class => ServerUrlHelperFactory::class,
-                    ],
-                ],
-            ],
-        );
-        $sm->setFactory(ViewHelperPluginManager::class, HelperPluginManagerFactory::class);
-        $sm->setFactory(HtmlElementInterface::class, HtmlElementFactory::class);
-        $sm->setFactory(HtmlifyInterface::class, HtmlifyFactory::class);
-        $sm->setFactory(ContainerParserInterface::class, ContainerParserFactory::class);
-        $sm->setAlias(FindRootInterface::class, FindRoot::class);
-        $sm->setFactory(FindRoot::class, InvokableFactory::class);
-        $sm->setFactory(ConvertToPagesInterface::class, ConvertToPagesFactory::class);
-        $sm->setFactory(LaminasViewRenderer::class, LaminasViewRendererFactory::class);
-        $sm->setFactory(BaseServerUrlHelper::class, InvokableFactory::class);
-        $helpers = new PluginManager($sm);
-
-        $helper = $helpers->get('breadcrumbs');
-        self::assertInstanceOf(Breadcrumbs::class, $helper);
-    }
-
-    /** @throws ContainerModificationsNotAllowedException */
-    public function testRegisteringInvalidElementRaisesException(): void
-    {
-        $this->expectException($this->getServiceNotFoundException());
-        $this->expectExceptionCode(0);
-
-        self::getPluginManager()->setService('test', $this);
-    }
-
-    /**
-     * @throws ServiceNotFoundException
-     * @throws InvalidServiceException
-     * @throws ContainerModificationsNotAllowedException
-     */
-    public function testLoadingInvalidElementRaisesException(): void
+    public function testDefaultHelpersAreRegistered(): void
     {
         $manager = self::getPluginManager();
-        $manager->setFactory(
-            'test',
-            /**
-             * @throws void
-             *
-             * @phpcsSuppress SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
-             */
-            static fn (ContainerInterface $container, $requestedName, array | null $options = null): self => new self(
-                'test',
-            ),
-        );
-        $this->expectException($this->getServiceNotFoundException());
-        $this->expectExceptionMessage(
-            'Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager can only create instances of Laminas\View\Helper\HelperInterface and/or callables; Mimmi20Test\Mezzio\Navigation\LaminasView\Compare\PluginManagerCompatibilityTest is invalid',
-        );
-        $this->expectExceptionCode(0);
 
-        $manager->get('test');
+        self::assertInstanceOf(Breadcrumbs::class, $manager->get('breadcrumbs'));
+        self::assertInstanceOf(Links::class, $manager->get('links'));
+        self::assertInstanceOf(Menu::class, $manager->get('menu'));
+        self::assertInstanceOf(Sitemap::class, $manager->get('sitemap'));
     }
 
-    /** @throws ContainerModificationsNotAllowedException */
+    /**
+     * @param ServiceManagerConfiguration $config
+     *
+     * @return AbstractSingleInstancePluginManager<ViewHelperInterface>
+     *
+     * @throws ContainerModificationsNotAllowedException
+     * @throws CyclicAliasException
+     * @throws InvalidServiceException
+     */
     #[Override]
-    protected static function getPluginManager(): PluginManager
+    protected static function getPluginManager(array $config = []): AbstractSingleInstancePluginManager
     {
-        $sm = new ServiceManager();
-        $sm->setAllowOverride(flag: true);
+        $provider = new ConfigProvider();
 
-        $sm->setFactory('Navigation', DefaultNavigationFactory::class);
-        $sm->setFactory('nav_test1', new ConstructedNavigationFactory('nav_test1'));
-        $sm->setFactory('nav_test2', new ConstructedNavigationFactory('nav_test2'));
-        $sm->setFactory('nav_test3', new ConstructedNavigationFactory('nav_test3'));
+        $sm = new ServiceManager();
+        $sm->configure((new LaminasViewConfigProvider())->getDependencies());
+        $sm->configure((new MezzioLaminasViewConfigProvider())->getDependencies());
+        $sm->configure($provider->getDependencyConfig());
         $sm->setFactory(PageFactory::class, InvokableFactory::class);
         $sm->setAlias(PageFactoryInterface::class, PageFactory::class);
-        $sm->setFactory(ViewHelperPluginManager::class, HelperPluginManagerFactory::class);
-        $sm->setFactory(HtmlElementInterface::class, HtmlElementFactory::class);
-        $sm->setFactory(HtmlifyInterface::class, HtmlifyFactory::class);
-        $sm->setFactory(ContainerParserInterface::class, ContainerParserFactory::class);
-        $sm->setAlias(FindRootInterface::class, FindRoot::class);
-        $sm->setFactory(FindRoot::class, InvokableFactory::class);
-        $sm->setFactory(ConvertToPagesInterface::class, ConvertToPagesFactory::class);
-        $sm->setFactory(LaminasViewRenderer::class, LaminasViewRendererFactory::class);
         $sm->setFactory(BaseServerUrlHelper::class, InvokableFactory::class);
         $sm->setFactory(
+            BaseUrlHelper::class,
+            static fn (): BaseUrlHelper => new BaseUrlHelper(
+                (new self('router'))->createStub(RouterInterface::class),
+            ),
+        );
+        $sm->setService(
             'config',
-            static fn (): array => [
-                'view_helpers' => [
-                    'aliases' => [
-                        'navigation' => \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation::class,
-                        'Navigation' => Navigation::class,
-                        BaseServerUrlHelper::class => ServerUrlHelper::class,
-                        'serverurl' => ServerUrlHelper::class,
-                        'serverUrl' => ServerUrlHelper::class,
-                        'ServerUrl' => ServerUrlHelper::class,
-                        BaseUrlHelper::class => UrlHelper::class,
-                        'url' => UrlHelper::class,
-                        'Url' => UrlHelper::class,
-                    ],
-                    'factories' => [
-                        Navigation::class => NavigationFactory::class,
-                        UrlHelper::class => UrlHelperFactory::class,
-                        ServerUrlHelper::class => ServerUrlHelperFactory::class,
-                    ],
-                ],
+            [
+                'view_helpers' => $provider->getViewHelperConfig(),
+                'templates' => [],
             ],
         );
 
-        return new PluginManager($sm);
-    }
-
-    /**
-     * @return class-string<Throwable>
-     *
-     * @throws ContainerModificationsNotAllowedException
-     */
-    protected function getServiceNotFoundException(): string
-    {
-        $manager = $this->getPluginManager();
-
-        if (method_exists($manager, 'configure')) {
-            return InvalidServiceException::class;
-        }
-
-        return $this->getV2InvalidPluginException();
-    }
-
-    /**
-     * @return class-string<Throwable>
-     *
-     * @throws void
-     */
-    #[Override]
-    protected function getV2InvalidPluginException(): string
-    {
-        return InvalidHelperException::class;
+        return new PluginManager($sm, $config);
     }
 
     /** @throws void */
