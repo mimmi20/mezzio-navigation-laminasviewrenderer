@@ -387,11 +387,17 @@ $pages = [
 $container = new Navigation();
 $container->addPages($pages);
 
-// Store the container in a navigation helper, e.g. the menu helper:
-$view->plugin('menu')->setContainer($container);
+// Store the container in every navigation helper you use. Each helper keeps its
+// own container; a helper without one falls back to an empty container.
+foreach (['menu', 'breadcrumbs', 'links', 'sitemap'] as $helper) {
+    $view->plugin($helper)->setContainer($container);
+}
 
-// ...or simply:
+// ...or simply, per helper:
 $view->menu($container);
+$view->breadcrumbs($container);
+$view->links($container);
+$view->sitemap($container);
 ```
 
 In addition to the container above, the following router setup is added to the
