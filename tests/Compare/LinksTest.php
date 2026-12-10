@@ -634,6 +634,121 @@ final class LinksTest extends AbstractTestCase
      * @throws InvalidArgumentException
      * @throws DomainException
      * @throws ExceptionInterface
+     */
+    public function testDoNotFindRevSubsectionWhenPageIsSection(): void
+    {
+        $found = $this->helper->findRelation($this->findPage('Page 2.2'), 'rev', 'subsection');
+
+        self::assertSame([], $found);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testFindPrevPageByTraversalSkipsInvisiblePages(): void
+    {
+        $this->findPage('Page 2.1')->setVisible(false);
+
+        $found = $this->helper->findRelation($this->findPage('Page 2.2'), 'rel', 'prev');
+
+        self::assertCount(1, $found);
+        self::assertSame('Page 2', $found[0]->getLabel());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testFindSectionsSkipsInvisiblePages(): void
+    {
+        $this->findPage('Page 2.1')->setVisible(false);
+
+        $found  = $this->helper->findRelation($this->findPage('Page 2'), 'rel', 'section');
+        $actual = [];
+
+        foreach ($found as $page) {
+            $actual[] = $page->getLabel();
+        }
+
+        self::assertSame(['Page 2.2', 'Page 2.3'], $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testFindSubsectionsSkipsInvisiblePages(): void
+    {
+        // Page 2.3.2 is invisible
+        $found  = $this->helper->findRelation($this->findPage('Page 2.3'), 'rel', 'subsection');
+        $actual = [];
+
+        foreach ($found as $page) {
+            $actual[] = $page->getLabel();
+        }
+
+        self::assertSame(['Page 2.3.1', 'Page 2.3.3'], $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testRenderUsesGivenContainerAsRootAndResetsRootAfterwards(): void
+    {
+        $container = $this->findPage('Page 2');
+        $active    = $this->findPage('Page 2.2');
+
+        $active->setActive(active: true);
+        $this->helper->setRenderFlag(Links::RENDER_START);
+
+        // the given container is used as root, so it is the start page instead of the first page of the default container
+        self::assertSame(
+            '<link href="page2" rel="start" title="Page&#x20;2">',
+            $this->helper->render($container),
+        );
+
+        // after rendering, the root is no longer restricted to the rendered container
+        $found = $this->helper->findRelation($active, 'rel', 'start');
+
+        self::assertCount(1, $found);
+        self::assertSame('Home', $found[0]->getLabel());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testNonFinderCallWithPageArgumentIsProxiedToContainer(): void
+    {
+        $page = $this->findPage('Page 2');
+
+        self::assertTrue($this->helper->__call('hasPage', [$page]));
+        self::assertFalse($this->helper->__call('hasPage', [$this->findPage('Page 2.1')]));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws DomainException
+     * @throws ExceptionInterface
      * @throws \Laminas\Permissions\Acl\Exception\InvalidArgumentException
      */
     public function testAclFiltersAwayPagesFromPageProperty(): void
@@ -804,6 +919,14 @@ final class LinksTest extends AbstractTestCase
         $page->set('media', ['screen' => 'all']);
 
         $expected = '<link charset="utf-8" href="&#x2F;docs.html" hreflang="de" lang="de-DE" rel="alternate" title="Docs" type="text&#x2F;html">';
+
+        self::assertSame($expected, $this->helper->renderLink($page, 'rel', 'alternate'));
+
+        // a non-scalar attribute must not stop rendering the following attributes
+        $page->set('type', ['main' => 'text/html']);
+        $page->set('media', 'screen');
+
+        $expected = '<link charset="utf-8" href="&#x2F;docs.html" hreflang="de" lang="de-DE" media="screen" rel="alternate" title="Docs">';
 
         self::assertSame($expected, $this->helper->renderLink($page, 'rel', 'alternate'));
     }
@@ -989,7 +1112,9 @@ final class LinksTest extends AbstractTestCase
      */
     public function testRenderFlagBitwiseOr(): void
     {
-        $newFlag = Links::RENDER_NEXT
+        // the active page has no alternate relation, which must not stop the search for other relations
+        $newFlag = Links::RENDER_ALTERNATE
+            | Links::RENDER_NEXT
             | Links::RENDER_PREV;
         $this->helper->setRenderFlag($newFlag);
         $active = $this->helper->findOneByLabel('Page 1.1');
@@ -1084,6 +1209,19 @@ final class LinksTest extends AbstractTestCase
     protected function getExpected(string $file): string
     {
         return str_replace("\n", PHP_EOL, parent::getExpected($file));
+    }
+
+    /**
+     * @throws Exception
+     * @throws ExceptionInterface
+     */
+    private function findPage(string $label): PageInterface
+    {
+        $page = $this->nav1->findOneBy('label', $label);
+
+        self::assertInstanceOf(PageInterface::class, $page);
+
+        return $page;
     }
 
     /**

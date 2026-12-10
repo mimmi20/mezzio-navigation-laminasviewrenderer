@@ -697,6 +697,50 @@ final class LinksTest extends TestCase
         self::assertSame('    ', $helper->getIndent());
     }
 
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     */
+    public function testSearchSectionsAndSubsectionsOfPageWithoutChildPages(): void
+    {
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $rootFinder = $this->createMock(FindRootInterface::class);
+        $rootFinder->expects(self::never())
+            ->method('setRoot');
+        $rootFinder->expects(self::never())
+            ->method('find');
+
+        $headLink = $this->createHeadLinkNeverRendering();
+
+        $converter = $this->createMock(ConvertToPagesInterface::class);
+        $converter->expects(self::never())
+            ->method('convert');
+
+        $page = $this->createMock(PageInterface::class);
+        $page->expects(self::exactly(2))
+            ->method('hasPages')
+            ->with(false)
+            ->willReturn(false);
+
+        $helper = new Links(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            convertToPages: $converter,
+            rootFinder: $rootFinder,
+            headLink: $headLink,
+        );
+
+        self::assertSame([], $helper->searchRelSection($page));
+        self::assertSame([], $helper->searchRelSubsection($page));
+    }
+
     /** @throws void */
     private function createHeadLinkNeverRendering(): HeadLink
     {

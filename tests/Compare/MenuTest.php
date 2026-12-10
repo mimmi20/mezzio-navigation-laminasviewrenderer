@@ -33,8 +33,11 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Exception;
 use Psr\Container\ContainerExceptionInterface;
 
+use function array_map;
 use function assert;
+use function explode;
 use function get_debug_type;
+use function implode;
 use function is_string;
 use function rtrim;
 use function sprintf;
@@ -852,6 +855,235 @@ final class MenuTest extends AbstractTestCase
     }
 
     /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testRenderMenuWithStringIndentPrefixesEveryLine(): void
+    {
+        $expected = [
+            'default' => $this->indentLines($this->getExpected('menu/default1.html'), "\t"),
+            'onlyActiveBranch' => $this->indentLines(
+                $this->getExpected('menu/onlyactivebranch.html'),
+                "\t",
+            ),
+        ];
+
+        $actual = [
+            'default' => $this->helper->renderMenu(options: ['indent' => "\t"]),
+            'onlyActiveBranch' => $this->helper->renderMenu(
+                options: ['indent' => "\t", 'onlyActiveBranch' => true],
+            ),
+        ];
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testRenderSubMenuWithStringIndentPrefixesEveryLine(): void
+    {
+        $expected = $this->indentLines(
+            $this->getExpected('menu/onlyactivebranch_noparents.html'),
+            "\t",
+        );
+        $actual   = $this->helper->renderSubMenu(indent: "\t");
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testRenderSubMenuResetsMinDepth(): void
+    {
+        $this->setActive('Home');
+
+        $this->helper->setMinDepth(1);
+
+        $expected = $this->getExpected('menu/submenu_active_home.html');
+        $actual   = $this->helper->renderSubMenu();
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface
+     */
+    public function testRenderSubMenuOverridesEscapeLabelsAndAddClassToListItem(): void
+    {
+        $this->helper->escapeLabels(flag: false);
+        $this->helper->setAddClassToListItem(flag: true);
+
+        $site1 = $this->nav2->findOneBy('label', 'Site 1');
+        $site2 = $this->nav2->findOneBy('label', 'Site 2');
+
+        self::assertInstanceOf(PageInterface::class, $site1);
+        self::assertInstanceOf(PageInterface::class, $site2);
+
+        $site1->setLabel('Site <1>');
+        $site2->setClass('foobar');
+
+        $expected = $this->getExpected('menu/submenu_escape_addclass.html');
+        $actual   = $this->helper->renderSubMenu($this->nav2);
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testOnlyActiveBranchNoParentsActiveOneBelowMinDepthWithoutChildren(): void
+    {
+        $this->setActive('Home');
+
+        $this->helper->setOnlyActiveBranch()
+            ->setMinDepth(1)
+            ->setRenderParents(flag: false);
+
+        self::assertSame('', $this->helper->renderMenu());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testOnlyActiveBranchNoParentsActiveTwoBelowMinDepth(): void
+    {
+        $this->setActive('Page 2');
+
+        $this->helper->setOnlyActiveBranch()
+            ->setMinDepth(2)
+            ->setRenderParents(flag: false);
+
+        self::assertSame('', $this->helper->renderMenu());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface
+     */
+    public function testOnlyActiveBranchNoParentsActiveOneBelowMinDepthWithInvisibleChildren(): void
+    {
+        $this->setActive('Page 1');
+        $this->hidePage('Page 1.1');
+
+        $this->helper->setOnlyActiveBranch()
+            ->setMinDepth(1)
+            ->setRenderParents(flag: false);
+
+        self::assertSame('', $this->helper->renderMenu());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface
+     */
+    public function testOnlyActiveBranchActivePageWithInvisibleChildrenRendersSiblings(): void
+    {
+        $this->setActive('Page 1');
+        $this->hidePage('Page 1.1');
+
+        $rendered = $this->getExpected('menu/onlyactivebranch_invisible_children.html');
+        $expected = [
+            'parents' => $rendered,
+            'noParents' => $rendered,
+        ];
+
+        $actual = [
+            'parents' => $this->helper->renderMenu(options: ['onlyActiveBranch' => true]),
+            'noParents' => $this->helper->renderMenu(
+                options: ['onlyActiveBranch' => true, 'renderParents' => false],
+            ),
+        ];
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testOnlyActiveBranchNoParentsRendersChildrenAtMaxDepth(): void
+    {
+        $this->setActive('Page 1');
+
+        $this->helper->setOnlyActiveBranch()
+            ->setMaxDepth(1)
+            ->setRenderParents(flag: false);
+
+        $expected = $this->getExpected('menu/onlyactivebranch_np_children_at_maxdepth.html');
+        $actual   = $this->helper->renderMenu();
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testOnlyActiveBranchWithoutActivePage(): void
+    {
+        $this->setActive('not existing');
+
+        $expected = [
+            'parents' => '',
+            'noParents' => '',
+        ];
+
+        $actual = [
+            'parents' => $this->helper->renderMenu(options: ['onlyActiveBranch' => true]),
+            'noParents' => $this->helper->renderMenu(
+                options: ['onlyActiveBranch' => true, 'renderParents' => false],
+            ),
+        ];
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testOnlyActiveBranchActivePageWithChildrenHidesSiblings(): void
+    {
+        $this->setActive('Page 2.2');
+
+        $rendered = $this->getExpected('menu/onlyactivebranch_children_hide_siblings.html');
+        $expected = [
+            'noMaxDepth' => $rendered,
+            'maxDepth2' => $rendered,
+        ];
+
+        $actual = [
+            'noMaxDepth' => $this->helper->renderMenu(options: ['onlyActiveBranch' => true]),
+            'maxDepth2' => $this->helper->renderMenu(
+                options: ['onlyActiveBranch' => true, 'maxDepth' => 2],
+            ),
+        ];
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
      * Returns the contens of the expected $file, normalizes newlines.
      *
      * @throws Exception
@@ -882,5 +1114,30 @@ final class MenuTest extends AbstractTestCase
         }
 
         $p->setActive(true);
+    }
+
+    /**
+     * @throws Exception
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\ExceptionInterface
+     */
+    private function hidePage(string $label): void
+    {
+        $page = $this->helper->getContainer()->findOneBy('label', $label);
+
+        self::assertInstanceOf(PageInterface::class, $page);
+
+        $page->setVisible(false);
+    }
+
+    /** @throws void */
+    private function indentLines(string $html, string $indent): string
+    {
+        return implode(
+            PHP_EOL,
+            array_map(
+                static fn (string $line): string => $indent . $line,
+                explode(PHP_EOL, $html),
+            ),
+        );
     }
 }

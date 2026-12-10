@@ -17,6 +17,10 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 use Laminas\Escaper\EscaperInterface;
+use Laminas\Validator\Sitemap\Changefreq;
+use Laminas\Validator\Sitemap\Lastmod;
+use Laminas\Validator\Sitemap\Loc;
+use Laminas\Validator\Sitemap\Priority;
 use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
 use Laminas\View\Helper\BasePath;
@@ -38,6 +42,8 @@ use PHPUnit\Framework\TestCase;
 
 use function assert;
 use function date;
+use function libxml_get_errors;
+use function libxml_use_internal_errors;
 use function sprintf;
 use function time;
 
@@ -929,6 +935,125 @@ final class SitemapTest extends TestCase
         $helper($container);
 
         self::assertSame($container, $helper->getContainer());
+    }
+
+    /** @throws Exception */
+    public function testSetFormatOutput(): void
+    {
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $basePath = new BasePath();
+
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $helper = new Sitemap(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            basePathHelper: $basePath,
+            escaper: $escaper,
+            serverUrlHelper: $serverUrlHelper,
+        );
+
+        self::assertFalse($helper->getFormatOutput());
+
+        $helper->setFormatOutput();
+
+        self::assertTrue($helper->getFormatOutput());
+
+        $helper->setFormatOutput(formatOutput: false);
+
+        self::assertFalse($helper->getFormatOutput());
+    }
+
+    /** @throws Exception */
+    public function testPublicGetters(): void
+    {
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $basePath = new BasePath();
+
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $helper = new Sitemap(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            basePathHelper: $basePath,
+            escaper: $escaper,
+            serverUrlHelper: $serverUrlHelper,
+        );
+
+        self::assertInstanceOf(DOMDocument::class, $helper->getDom());
+        self::assertSame($helper->getDom(), $helper->getDom());
+        self::assertInstanceOf(Loc::class, $helper->getLocValidator());
+        self::assertInstanceOf(Lastmod::class, $helper->getLastmodValidator());
+        self::assertInstanceOf(Priority::class, $helper->getPriorityValidator());
+        self::assertInstanceOf(Changefreq::class, $helper->getChangefreqValidator());
+    }
+
+    /** @throws Exception */
+    public function testLibxmlInternalErrorsAreEnabledAndClearedOnDestruct(): void
+    {
+        libxml_use_internal_errors(false);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $basePath = new BasePath();
+
+        $escaper = new EscapeHtml($this->createEscaperNeverCalled());
+
+        $baseServerUrlHelper = $this->createMock(BaseServerUrlHelper::class);
+        $baseServerUrlHelper->expects(self::never())
+            ->method('generate');
+
+        $serverUrlHelper = new ServerUrlHelper($baseServerUrlHelper);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        $helper = new Sitemap(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            basePathHelper: $basePath,
+            escaper: $escaper,
+            serverUrlHelper: $serverUrlHelper,
+        );
+
+        self::assertTrue(libxml_use_internal_errors());
+
+        (new DOMDocument())->loadXML('<root>');
+
+        self::assertNotSame([], libxml_get_errors());
+
+        unset($helper);
+
+        self::assertSame([], libxml_get_errors());
     }
 
     /** @throws void */

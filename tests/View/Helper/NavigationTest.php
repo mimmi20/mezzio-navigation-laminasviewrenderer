@@ -23,13 +23,16 @@ use Mimmi20\Mezzio\GenericAuthorization\AuthorizationInterface;
 use Mimmi20\Mezzio\Navigation\ContainerInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\ContainerParserInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\Helper\HtmlifyInterface;
+use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Breadcrumbs;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Menu;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\MenuInterface;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation\PluginManager;
 use Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\ViewHelperInterface;
 use Mimmi20\Mezzio\Navigation\Page\PageInterface;
+use Mimmi20\Mezzio\Navigation\Page\Uri;
 use Override;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Framework\TestCase;
 
@@ -242,7 +245,9 @@ final class NavigationTest extends TestCase
     }
 
     /** @throws RuntimeException */
-    public function testFindHelperExceptionInPluginManager4(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testFindHelperExceptionInPluginManager4(bool $strict): void
     {
         $proxy     = 'menu';
         $exception = new InvalidServiceException('test');
@@ -268,7 +273,7 @@ final class NavigationTest extends TestCase
         $this->expectExceptionMessage(sprintf('Failed to load plugin for %s', $proxy));
         $this->expectExceptionCode(0);
 
-        $helper->findHelper($proxy);
+        $helper->findHelper($proxy, strict: $strict);
     }
 
     /**
@@ -1078,6 +1083,197 @@ final class NavigationTest extends TestCase
         $helper->setAuthorization($auth);
 
         self::assertFalse($helper->accept($page));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testFindHelperInjectsOncePerHelperAndContainer(): void
+    {
+        $role = 'test';
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $container1 = self::createStub(ContainerInterface::class);
+        $container2 = self::createStub(ContainerInterface::class);
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::exactly(2))
+            ->method('parseContainer')
+            ->willReturnArgument(0);
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        // menu is injected twice: once for each container
+        $menu = $this->createMock(ViewHelperInterface::class);
+        $menu->expects(self::exactly(4))
+            ->method('setContainer');
+        $menu->expects(self::exactly(2))
+            ->method('setUseAuthorization')
+            ->with(false);
+        $menu->expects(self::exactly(2))
+            ->method('hasRoles')
+            ->willReturn(true);
+        $menu->expects(self::never())
+            ->method('setRoles');
+
+        // breadcrumbs shares the container with menu, but has to be injected on its own
+        $breadcrumbs = $this->createMock(ViewHelperInterface::class);
+        $breadcrumbs->expects(self::exactly(2))
+            ->method('setContainer');
+        $breadcrumbs->expects(self::once())
+            ->method('setUseAuthorization')
+            ->with(false);
+        $breadcrumbs->expects(self::once())
+            ->method('hasRoles')
+            ->willReturn(false);
+        $breadcrumbs->expects(self::once())
+            ->method('setRoles')
+            ->with([$role]);
+
+        $pluginManager = $this->createPluginManager(
+            services: [Menu::class => $menu, Breadcrumbs::class => $breadcrumbs],
+        );
+        $helper->setPluginManager($pluginManager);
+        $helper->setRoles([$role]);
+
+        $helper->setContainer($container1);
+
+        self::assertSame($menu, $helper->findHelper('menu'));
+        self::assertSame($breadcrumbs, $helper->findHelper('breadcrumbs'));
+
+        $helper->setContainer($container2);
+
+        self::assertSame($menu, $helper->findHelper('menu'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\InvalidArgumentException
+     */
+    public function testFindActiveWithMaxDepthZero(): void
+    {
+        $child = new Uri();
+        $child->setActive(true);
+
+        $parent = new Uri();
+        $parent->addPage($child);
+
+        $container = new \Mimmi20\Mezzio\Navigation\Navigation();
+        $container->addPage($parent);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::exactly(2))
+            ->method('parseContainer')
+            ->with($container)
+            ->willReturn($container);
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        self::assertSame(['page' => $parent, 'depth' => 0], $helper->findActive($container, 0, 0));
+        self::assertSame(['page' => $child, 'depth' => 1], $helper->findActive($container, 0, -1));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\InvalidArgumentException
+     */
+    public function testFindActiveIgnoresParentOfInvisibleActivePage(): void
+    {
+        $child = new Uri();
+        $child->setActive(true);
+        $child->setVisible(false);
+
+        $parent = new Uri();
+        $parent->addPage($child);
+
+        $container = new \Mimmi20\Mezzio\Navigation\Navigation();
+        $container->addPage($parent);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::once())
+            ->method('parseContainer')
+            ->with($container)
+            ->willReturn($container);
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        self::assertSame([], $helper->findActive($container));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     */
+    public function testAcceptStopsAtFirstGrantedRole(): void
+    {
+        $resource  = 'testResource';
+        $privilege = 'testPrivilege';
+        $role1     = 'testRole1';
+        $role2     = 'testRole2';
+
+        $page = $this->createMock(PageInterface::class);
+        $page->expects(self::once())
+            ->method('isVisible')
+            ->with(false)
+            ->willReturn(true);
+        $page->expects(self::once())
+            ->method('getResource')
+            ->willReturn($resource);
+        $page->expects(self::once())
+            ->method('getPrivilege')
+            ->willReturn($privilege);
+        $page->expects(self::once())
+            ->method('getParent')
+            ->willReturn(null);
+
+        $auth = $this->createMock(AuthorizationInterface::class);
+        $auth->expects(self::once())
+            ->method('isGranted')
+            ->with($role1, $resource, $privilege)
+            ->willReturn(true);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::never())
+            ->method('parseContainer');
+
+        assert($htmlify instanceof HtmlifyInterface);
+        assert($containerParser instanceof ContainerParserInterface);
+        $helper = new Navigation(htmlify: $htmlify, containerParser: $containerParser);
+
+        $helper->setUseAuthorization();
+        $helper->setRoles([$role1, $role2]);
+
+        assert($auth instanceof AuthorizationInterface);
+        $helper->setAuthorization($auth);
+
+        self::assertTrue($helper->accept($page));
     }
 
     /**

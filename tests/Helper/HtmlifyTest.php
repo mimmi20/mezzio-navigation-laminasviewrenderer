@@ -13,6 +13,7 @@ declare(strict_types = 1);
 
 namespace Mimmi20Test\Mezzio\Navigation\LaminasView\Helper;
 
+use ArrayObject;
 use Laminas\Escaper\EscaperInterface;
 use Laminas\I18n\Exception\RuntimeException;
 use Laminas\Translator\TranslatorInterface;
@@ -1198,7 +1199,9 @@ final class HtmlifyTest extends TestCase
             ->willReturn($target);
         $page->expects(self::once())
             ->method('getCustomProperties')
-            ->willReturn(['onClick' => $onclick, 'data-test' => $testData]);
+            ->willReturn(
+                ['onClick' => $onclick, 'data-test' => $testData, 'data-empty' => '', 'data-object' => new ArrayObject()],
+            );
         $page->expects(self::never())
             ->method('hashCode');
         $page->expects(self::never())

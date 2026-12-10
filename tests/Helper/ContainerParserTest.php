@@ -122,6 +122,34 @@ final class ContainerParserTest extends TestCase
      * @throws Exception
      * @throws InvalidArgumentException
      */
+    public function testParseContainerWithStringDefaultFoundWithOldServiceName(): void
+    {
+        $container = self::createStub(\Mimmi20\Mezzio\Navigation\ContainerInterface::class);
+
+        $serviceLocator = $this->createMock(ContainerInterface::class);
+        $serviceLocator->expects(self::exactly(2))
+            ->method('has')
+            ->willReturnMap(
+                [
+                    [MezzioNavigation::class, false],
+                    ['navigation', true],
+                ],
+            );
+        $serviceLocator->expects(self::once())
+            ->method('get')
+            ->with('navigation')
+            ->willReturn($container);
+
+        assert($serviceLocator instanceof ContainerInterface);
+        $helper = new ContainerParser($serviceLocator);
+
+        self::assertSame($container, $helper->parseContainer('default'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     */
     public function testParseContainerWithStringFound(): void
     {
         $container = self::createStub(\Mimmi20\Mezzio\Navigation\ContainerInterface::class);

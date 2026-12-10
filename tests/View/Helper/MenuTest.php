@@ -19,6 +19,7 @@ use Laminas\View\Exception\InvalidArgumentException;
 use Laminas\View\Exception\RuntimeException;
 use Laminas\View\Helper\EscapeHtmlAttr;
 use Laminas\View\HelperPluginManagerInterface;
+use Laminas\View\Model\ModelInterface;
 use Laminas\View\Renderer\RendererInterface;
 use Mezzio\LaminasView\LaminasViewRenderer;
 use Mezzio\Template\Exception\InvalidArgumentException as TemplateInvalidArgumentException;
@@ -614,7 +615,7 @@ final class MenuTest extends TestCase
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::once())
             ->method('toHtml')
-            ->with(Menu::class, $page)
+            ->with(Menu::class, $page, true, false)
             ->willReturn($expected);
 
         $containerParser = $this->createMock(ContainerParserInterface::class);
@@ -804,6 +805,10 @@ final class MenuTest extends TestCase
         $helper->escapeLabels(flag: false);
 
         self::assertFalse($helper->getEscapeLabels());
+
+        $helper->escapeLabels();
+
+        self::assertTrue($helper->getEscapeLabels());
     }
 
     /** @throws Exception */
@@ -835,6 +840,11 @@ final class MenuTest extends TestCase
         self::assertFalse($helper->getAddClassToListItem());
 
         $helper->setAddClassToListItem(flag: true);
+
+        self::assertTrue($helper->getAddClassToListItem());
+
+        $helper->setAddClassToListItem(flag: false);
+        $helper->setAddClassToListItem();
 
         self::assertTrue($helper->getAddClassToListItem());
     }
@@ -940,6 +950,10 @@ final class MenuTest extends TestCase
         $helper->setRenderParents(flag: false);
 
         self::assertFalse($helper->getRenderParents());
+
+        $helper->setRenderParents();
+
+        self::assertTrue($helper->getRenderParents());
     }
 
     /** @throws Exception */
@@ -1039,6 +1053,73 @@ final class MenuTest extends TestCase
         $helper->setLiActiveClass('test');
 
         self::assertSame('test', $helper->getLiActiveClass());
+    }
+
+    /**
+     * @throws Exception
+     * @throws ExceptionInterface
+     */
+    public function testRenderPartialWithGivenPartialDisablesLayout(): void
+    {
+        $expected = 'rendered partial';
+        $partial  = 'test::menu';
+
+        $container = self::createStub(ContainerInterface::class);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $containerParser->expects(self::once())
+            ->method('parseContainer')
+            ->with(null)
+            ->willReturn($container);
+
+        $escaper = $this->createMock(EscaperInterface::class);
+        $escaper->expects(self::never())
+            ->method('escapeHtmlAttr');
+
+        $escapePlugin = new EscapeHtmlAttr($escaper);
+
+        $viewRenderer = $this->createMock(RendererInterface::class);
+        $viewRenderer->expects(self::once())
+            ->method('render')
+            ->with(
+                self::callback(
+                    static function (mixed $model) use ($partial, $container): bool {
+                        self::assertInstanceOf(ModelInterface::class, $model);
+                        self::assertSame($partial, $model->getTemplate());
+                        self::assertSame($container, $model->getVariable('container'));
+                        self::assertFalse($model->getVariable('layout'));
+
+                        return true;
+                    },
+                ),
+            )
+            ->willReturn($expected);
+
+        $helpers = $this->createMock(HelperPluginManagerInterface::class);
+        $helpers->expects(self::never())
+            ->method('get');
+        $helpers->expects(self::once())
+            ->method('resetState');
+
+        try {
+            $renderer = new LaminasViewRenderer($viewRenderer, $helpers, layout: null);
+        } catch (TemplateInvalidArgumentException $e) {
+            self::fail($e->getMessage());
+        }
+
+        $helper = new Menu(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            escaper: $escapePlugin,
+            renderer: $renderer,
+        );
+
+        self::assertNull($helper->getPartial());
+        self::assertSame($expected, $helper->renderPartial(partial: $partial));
     }
 
     /**

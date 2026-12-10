@@ -304,4 +304,36 @@ final class ConvertToPagesTest extends TestCase
         self::assertSame([$page1, $page2], $helper->convert($config, recursive: true));
         self::assertSame([$page1], $helper->convert($config, recursive: false));
     }
+
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     */
+    public function testConvertFromNestedArrayIsNotConvertedRecursively(): void
+    {
+        $page  = self::createStub(PageInterface::class);
+        $inner = ['test-uri1', 'test-uri2'];
+
+        $pageFactory = $this->createMock(PageFactoryInterface::class);
+        $pageFactory->expects(self::once())
+            ->method('factory')
+            ->with($inner)
+            ->willReturn($page);
+
+        $helper = new ConvertToPages($pageFactory);
+
+        self::assertSame([$page], $helper->convert([$inner]));
+    }
+
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     */
+    public function testConvertWithoutPageFactory(): void
+    {
+        $helper = new ConvertToPages(null);
+
+        self::assertSame([], $helper->convert('test-uri'));
+        self::assertSame([], $helper->convert(['type' => 'uri', 'uri' => 'test-uri']));
+    }
 }
