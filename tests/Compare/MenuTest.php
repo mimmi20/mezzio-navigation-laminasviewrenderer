@@ -1126,7 +1126,7 @@ final class MenuTest extends AbstractTestCase
 
         self::assertInstanceOf(PageInterface::class, $page);
 
-        $page->setVisible(false);
+        $page->setVisible(visible: false);
     }
 
     /** @throws void */

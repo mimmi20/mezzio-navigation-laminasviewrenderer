@@ -331,7 +331,7 @@ final class ConvertToPagesTest extends TestCase
      */
     public function testConvertWithoutPageFactory(): void
     {
-        $helper = new ConvertToPages(null);
+        $helper = new ConvertToPages(pageFactory: null);
 
         self::assertSame([], $helper->convert('test-uri'));
         self::assertSame([], $helper->convert(['type' => 'uri', 'uri' => 'test-uri']));

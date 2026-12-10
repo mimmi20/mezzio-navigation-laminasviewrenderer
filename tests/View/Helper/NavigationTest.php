@@ -245,8 +245,8 @@ final class NavigationTest extends TestCase
     }
 
     /** @throws RuntimeException */
-    #[TestWith([true])]
-    #[TestWith([false])]
+    #[TestWith(data: [true])]
+    #[TestWith(data: [false])]
     public function testFindHelperExceptionInPluginManager4(bool $strict): void
     {
         $proxy     = 'menu';
@@ -1162,7 +1162,7 @@ final class NavigationTest extends TestCase
     public function testFindActiveWithMaxDepthZero(): void
     {
         $child = new Uri();
-        $child->setActive(true);
+        $child->setActive(active: true);
 
         $parent = new Uri();
         $parent->addPage($child);
@@ -1197,8 +1197,8 @@ final class NavigationTest extends TestCase
     public function testFindActiveIgnoresParentOfInvisibleActivePage(): void
     {
         $child = new Uri();
-        $child->setActive(true);
-        $child->setVisible(false);
+        $child->setActive(active: true);
+        $child->setVisible(visible: false);
 
         $parent = new Uri();
         $parent->addPage($child);
@@ -1369,7 +1369,7 @@ final class NavigationTest extends TestCase
 
     /**
      * @param array<string, ViewHelperInterface>                     $services
-     * @param array<string, callable(): (ViewHelperInterface|never)> $factories
+     * @param array<string, callable(): (never|ViewHelperInterface)> $factories
      *
      * @throws void
      */

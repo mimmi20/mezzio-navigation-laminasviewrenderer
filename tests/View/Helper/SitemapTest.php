@@ -1020,7 +1020,7 @@ final class SitemapTest extends TestCase
     /** @throws Exception */
     public function testLibxmlInternalErrorsAreEnabledAndClearedOnDestruct(): void
     {
-        libxml_use_internal_errors(false);
+        libxml_use_internal_errors(use_errors: false);
 
         $htmlify = $this->createMock(HtmlifyInterface::class);
         $htmlify->expects(self::never())

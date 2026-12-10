@@ -39,17 +39,15 @@ final class PluginManagerFactory implements FactoryInterface
         string $requestedName,
         array | null $options = null,
     ): PluginManager {
-        $config = $this->getHelperConfig($container);
+        $helperConfig = $this->getHelperConfig($container);
 
-        if ($options !== null) {
-            // ArrayUtils::merge() appends list entries (initializers, abstract factories,
-            // delegator lists) instead of replacing them by index, while named entries
-            // (aliases, services, factories, ...) from $options still take precedence.
-            // phpcs:disable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion -- ServiceManagerConfiguration is a type alias, not a class
-            /** @var ServiceManagerConfiguration $config */
-            $config = ArrayUtils::merge($config, $options);
-            // phpcs:enable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion
-        }
+        // ArrayUtils::merge() appends list entries (initializers, abstract factories,
+        // delegator lists) instead of replacing them by index, while named entries
+        // (aliases, services, factories, ...) from $options still take precedence.
+        // phpcs:disable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion -- ServiceManagerConfiguration is a type alias, not a class
+        /** @var ServiceManagerConfiguration $config */
+        $config = $options === null ? $helperConfig : ArrayUtils::merge($helperConfig, $options);
+        // phpcs:enable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion
 
         return new PluginManager($container, $config);
     }
@@ -57,7 +55,7 @@ final class PluginManagerFactory implements FactoryInterface
     /**
      * Reads the navigation helper configuration from the application config
      *
-     * @return ServiceManagerConfiguration
+     * @return array<mixed>
      *
      * @throws ContainerExceptionInterface
      */
@@ -79,11 +77,6 @@ final class PluginManagerFactory implements FactoryInterface
             return [];
         }
 
-        // phpcs:disable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion -- ServiceManagerConfiguration is a type alias, not a class
-        /** @var ServiceManagerConfiguration $helperConfig */
-        $helperConfig = $config['navigation_helpers'];
-        // phpcs:enable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion
-
-        return $helperConfig;
+        return $config['navigation_helpers'];
     }
 }

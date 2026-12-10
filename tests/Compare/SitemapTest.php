@@ -658,7 +658,7 @@ final class SitemapTest extends AbstractTestCase
      */
     public function testGetDomSitemapWithExplicitMaxDepthZero(): void
     {
-        $dom = $this->helper->getDomSitemap($this->nav1, null, 0);
+        $dom = $this->helper->getDomSitemap($this->nav1, maxDepth: 0);
 
         $expected = $this->getExpected('sitemap/depth1.xml');
         self::assertSame(trim($expected), trim((string) $dom->saveXML()));
@@ -674,7 +674,7 @@ final class SitemapTest extends AbstractTestCase
     {
         $this->helper->setMaxDepth(0);
 
-        $dom = $this->helper->getDomSitemap($this->nav1, null, null);
+        $dom = $this->helper->getDomSitemap($this->nav1, maxDepth: null);
 
         $expected = $this->getExpected('sitemap/default1.xml');
         self::assertSame(trim($expected), trim((string) $dom->saveXML()));

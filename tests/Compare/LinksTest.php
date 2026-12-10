@@ -651,7 +651,7 @@ final class LinksTest extends AbstractTestCase
      */
     public function testFindPrevPageByTraversalSkipsInvisiblePages(): void
     {
-        $this->findPage('Page 2.1')->setVisible(false);
+        $this->findPage('Page 2.1')->setVisible(visible: false);
 
         $found = $this->helper->findRelation($this->findPage('Page 2.2'), 'rel', 'prev');
 
@@ -668,7 +668,7 @@ final class LinksTest extends AbstractTestCase
      */
     public function testFindSectionsSkipsInvisiblePages(): void
     {
-        $this->findPage('Page 2.1')->setVisible(false);
+        $this->findPage('Page 2.1')->setVisible(visible: false);
 
         $found  = $this->helper->findRelation($this->findPage('Page 2'), 'rel', 'section');
         $actual = [];
