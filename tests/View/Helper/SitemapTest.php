@@ -841,7 +841,10 @@ final class SitemapTest extends TestCase
             ->method('appendChild')
             ->with($urlNode);
 
-        $dom     = $this->createMock(DOMDocument::class);
+        // a real constructor is needed, so the helper can clear the (empty) document
+        $dom     = $this->getMockBuilder(DOMDocument::class)
+            ->onlyMethods(['createElementNS', 'appendChild', 'schemaValidate', 'saveXML'])
+            ->getMock();
         $matcher = self::exactly(5);
         $dom->expects($matcher)
             ->method('createElementNS')

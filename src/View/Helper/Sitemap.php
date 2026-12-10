@@ -189,6 +189,9 @@ final class Sitemap extends AbstractHelper implements SitemapInterface
         $dom               = $this->getDom();
         $dom->formatOutput = $this->getFormatOutput();
 
+        // the document is reused across calls, so drop the urlset of a previous run
+        $dom->replaceChildren();
+
         // ...and urlset (root) element
         try {
             $urlSet = $dom->createElementNS(SitemapInterface::SITEMAP_NS, 'urlset');

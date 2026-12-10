@@ -512,6 +512,36 @@ final class SitemapTest extends AbstractTestCase
      * @throws RuntimeException
      * @throws InvalidArgumentException
      */
+    public function testRenderingTwiceProducesTheSameSitemap(): void
+    {
+        $this->helper->setMaxDepth(0);
+
+        $expected = trim($this->getExpected('sitemap/depth1.xml'));
+
+        self::assertSame($expected, $this->helper->render());
+        self::assertSame($expected, $this->helper->render());
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
+    public function testRenderingDifferentContainersDoesNotMixUrls(): void
+    {
+        $this->helper->setUseXmlDeclaration(useXmlDecl: false);
+
+        $this->helper->render($this->nav1);
+
+        $expected = $this->getExpected('sitemap/nodecl.xml');
+        self::assertSame(trim($expected), $this->helper->render($this->nav2));
+    }
+
+    /**
+     * @throws Exception
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
     public function testDropXmlDeclaration(): void
     {
         $this->helper->setUseXmlDeclaration(useXmlDecl: false);
