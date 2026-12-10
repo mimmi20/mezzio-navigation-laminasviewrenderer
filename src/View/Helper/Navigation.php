@@ -114,11 +114,11 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      * {@link \Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation}.
      *
      * @param string $proxy  helper name
-     * @param bool   $strict [optional] whether exceptions should be thrown if something goes wrong. Default is true.
+     * @param bool   $strict [optional] whether an exception should be thrown if no helper is registered for $proxy. Default is true.
      *
-     * @return ViewHelperInterface|null helper instance
+     * @return ViewHelperInterface|null helper instance, or null if $strict is false and no plugin manager is set or no helper is registered for $proxy
      *
-     * @throws Exception\RuntimeException if $strict is true and helper cannot be found
+     * @throws Exception\RuntimeException if $strict is true and the helper cannot be found, or if a registered helper cannot be loaded (regardless of $strict)
      *
      * @api
      */
@@ -207,9 +207,9 @@ final class Navigation extends AbstractHelper implements ViewHelperInterface
      *
      * @param string $proxy helper name
      *
-     * @return ViewHelperInterface|null helper instance
+     * @return ViewHelperInterface|null helper instance, or null if no plugin manager is set or no helper is registered for $proxy
      *
-     * @throws Exception\RuntimeException
+     * @throws Exception\RuntimeException if a registered helper cannot be loaded
      */
     private function findHelperNonStrict(string $proxy): ViewHelperInterface | null
     {
