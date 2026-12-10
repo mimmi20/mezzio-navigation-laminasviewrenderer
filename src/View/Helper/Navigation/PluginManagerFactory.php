@@ -15,12 +15,12 @@ namespace Mimmi20\Mezzio\Navigation\LaminasView\View\Helper\Navigation;
 
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Laminas\ServiceManager\ServiceManager;
+use Laminas\Stdlib\ArrayUtils;
 use Override;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 use function array_key_exists;
-use function array_replace_recursive;
 use function is_array;
 
 /** @phpstan-import-type ServiceManagerConfiguration from ServiceManager */
@@ -42,9 +42,12 @@ final class PluginManagerFactory implements FactoryInterface
         $config = $this->getHelperConfig($container);
 
         if ($options !== null) {
+            // ArrayUtils::merge() appends list entries (initializers, abstract factories,
+            // delegator lists) instead of replacing them by index, while named entries
+            // (aliases, services, factories, ...) from $options still take precedence.
             // phpcs:disable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion -- ServiceManagerConfiguration is a type alias, not a class
             /** @var ServiceManagerConfiguration $config */
-            $config = array_replace_recursive($config, $options);
+            $config = ArrayUtils::merge($config, $options);
             // phpcs:enable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion
         }
 
