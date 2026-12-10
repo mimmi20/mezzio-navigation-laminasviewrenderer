@@ -214,7 +214,6 @@ abstract class AbstractBreadcrumbs extends AbstractHelper implements Breadcrumbs
 
             $label = ($this->escaper)($label);
             assert(is_string($label));
-            assert(is_string($label));
 
             $html[] = $this->renderBreadcrumbItem(
                 $label,

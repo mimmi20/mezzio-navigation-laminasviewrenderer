@@ -158,4 +158,60 @@ final class PluginManagerFactoryTest extends TestCase
         self::assertSame($menu, $result->get('custom'));
         self::assertTrue($result->has('menu'));
     }
+
+    /**
+     * @throws Exception
+     * @throws ContainerExceptionInterface
+     */
+    public function testInvocationMergesOptionsIntoConfig(): void
+    {
+        $menu  = self::createStub(ViewHelperInterface::class);
+        $links = self::createStub(ViewHelperInterface::class);
+
+        $container = $this->createMock(ContainerInterface::class);
+        $matcher   = self::exactly(2);
+        $container->expects($matcher)
+            ->method('has')
+            ->willReturnCallback(
+                static function (string $id) use ($matcher): bool {
+                    $invocation = $matcher->numberOfInvocations();
+
+                    match ($invocation) {
+                        1 => self::assertSame('ServiceListener', $id, (string) $invocation),
+                        default => self::assertSame('config', $id, (string) $invocation),
+                    };
+
+                    return match ($invocation) {
+                        1 => false,
+                        default => true,
+                    };
+                },
+            );
+        $container->expects(self::once())
+            ->method('get')
+            ->with('config')
+            ->willReturn(
+                [
+                    'navigation_helpers' => [
+                        'aliases' => ['custom' => 'customMenu'],
+                        'services' => ['customMenu' => $menu],
+                    ],
+                ],
+            );
+
+        assert($container instanceof ContainerInterface);
+        $result = (new PluginManagerFactory())(
+            $container,
+            '',
+            [
+                'aliases' => ['other' => 'customLinks'],
+                'services' => ['customLinks' => $links],
+            ],
+        );
+
+        self::assertInstanceOf(PluginManager::class, $result);
+        self::assertSame($menu, $result->get('custom'));
+        self::assertSame($links, $result->get('other'));
+        self::assertTrue($result->has('menu'));
+    }
 }

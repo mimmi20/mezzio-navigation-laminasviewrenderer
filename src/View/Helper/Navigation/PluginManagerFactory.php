@@ -20,6 +20,7 @@ use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 use function array_key_exists;
+use function array_replace_recursive;
 use function is_array;
 
 /** @phpstan-import-type ServiceManagerConfiguration from ServiceManager */
@@ -38,7 +39,16 @@ final class PluginManagerFactory implements FactoryInterface
         string $requestedName,
         array | null $options = null,
     ): PluginManager {
-        return new PluginManager($container, $this->getHelperConfig($container));
+        $config = $this->getHelperConfig($container);
+
+        if ($options !== null) {
+            // phpcs:disable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion -- ServiceManagerConfiguration is a type alias, not a class
+            /** @var ServiceManagerConfiguration $config */
+            $config = array_replace_recursive($config, $options);
+            // phpcs:enable SlevomatCodingStandard.PHP.RequireExplicitAssertion.RequiredExplicitAssertion
+        }
+
+        return new PluginManager($container, $config);
     }
 
     /**

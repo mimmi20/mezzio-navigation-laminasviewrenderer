@@ -121,6 +121,11 @@ parameters:
     - '~Parameter #2 \$attribs of method Mimmi20\\Mezzio\\Navigation\\LaminasView\\Helper\\HtmlElementInterface::toHtml\(\) expects~'
     - '~Parameter #1 \$mixed of method Mimmi20\\Mezzio\\Navigation\\LaminasView\\Helper\\ConvertToPagesInterface::convert\(\) expects~'
     - '~has JsonException in PHPDoc~'
+    # TranslatorInterface declares no exceptions, but laminas-i18n's Translator throws when loading messages fails
+    -
+      message: '~Htmlify::toHtml\(\) has Laminas\\I18n\\Exception\\RuntimeException in PHPDoc @throws tag but it.s not thrown~'
+      identifier: throws.unusedType
+      path: src/Helper/Htmlify.php
     -
       identifier: argument.named
     -

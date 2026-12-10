@@ -34,7 +34,6 @@ use function is_string;
 use function mb_strrpos;
 use function mb_strtolower;
 use function mb_substr;
-use function sprintf;
 use function trim;
 
 final readonly class Htmlify implements HtmlifyInterface
@@ -121,21 +120,12 @@ final readonly class Htmlify implements HtmlifyInterface
 
         if (!empty($label) && $escapeLabel) {
             $label = ($this->escaper)($label);
-            assert(is_string($label));
 
             assert(is_string($label));
         }
 
         if (array_key_exists('id', $attributes) && is_string($attributes['id'])) {
-            try {
-                $attributes['id'] = $this->normalizeId($prefix, $attributes['id']);
-            } catch (ValueError $e) {
-                throw new RuntimeException(
-                    sprintf('normalizing the id %s with prefix %s failed', $attributes['id'], $prefix),
-                    0,
-                    $e,
-                );
-            }
+            $attributes['id'] = $this->normalizeId($prefix, $attributes['id']);
         }
 
         $attributes = array_filter(
