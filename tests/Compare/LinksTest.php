@@ -64,6 +64,7 @@ final class LinksTest extends AbstractTestCase
      * @var Links
      */
     private ViewHelperInterface $helper;
+    private HeadLink $headLink;
 
     /**
      * @throws Exception
@@ -110,6 +111,8 @@ final class LinksTest extends AbstractTestCase
         assert($containerParser instanceof ContainerParserInterface);
         assert($findRoot instanceof FindRootInterface);
         assert($converter instanceof ConvertToPagesInterface);
+
+        $this->headLink = $headLinkHelper;
 
         // create helper
         $this->helper = new Links(
@@ -818,6 +821,27 @@ final class LinksTest extends AbstractTestCase
         $expected = '<link href="&#x2F;docs.html" rev="next">';
 
         self::assertSame($expected, $this->helper->renderLink($page, 'rev', 'next'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws DomainException
+     * @throws ExceptionInterface
+     */
+    public function testRenderLinkDoesNotModifyTheSharedHeadLinkHelper(): void
+    {
+        $this->headLink->appendStylesheet('/css/app.css');
+
+        $before = $this->headLink->toString();
+
+        $page = new Uri();
+        $page->setUri('/docs.html');
+
+        self::assertSame(
+            '<link href="&#x2F;docs.html" rel="next">',
+            $this->helper->renderLink($page, 'rel', 'next'),
+        );
+        self::assertSame($before, $this->headLink->toString());
     }
 
     /**

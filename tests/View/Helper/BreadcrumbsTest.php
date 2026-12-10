@@ -1697,6 +1697,120 @@ final class BreadcrumbsTest extends TestCase
         }
     }
 
+    /**
+     * @throws Exception
+     * @throws \Mimmi20\Mezzio\Navigation\Exception\InvalidArgumentException
+     */
+    public function testRenderStraightPassesThePageTextDomainToTheTranslator(): void
+    {
+        $name      = 'Mezzio\Navigation\Top';
+        $exception = new \Laminas\I18n\Exception\RuntimeException('test');
+
+        $resource  = 'testResource';
+        $privilege = 'testPrivilege';
+
+        $label = 'test-label';
+
+        $parentPage = new Uri();
+        $parentPage->setActive(active: true);
+        $parentPage->setVisible(visible: true);
+        $parentPage->setResource($resource);
+        $parentPage->setPrivilege($privilege);
+        $parentPage->setId('parent-id');
+        $parentPage->setClass('parent-class');
+        $parentPage->setUri('##');
+        $parentPage->setTarget('self');
+        $parentPage->setLabel('parent-label');
+        $parentPage->setTitle('parent-title');
+        $parentPage->setTextDomain('parent-text-domain');
+
+        $page = new Uri();
+        $page->setActive(active: true);
+        $page->setUri('###');
+        $page->setId('id');
+        $page->setLabel($label);
+        $page->setTextDomain('page-text-domain');
+
+        $parentPage->addPage($page);
+
+        $container = new Navigation();
+        $container->addPage($parentPage);
+
+        $role = 'testRole';
+
+        $auth = $this->createMock(AuthorizationInterface::class);
+        $auth->expects(self::exactly(2))
+            ->method('isGranted')
+            ->with($role, $resource, $privilege, null)
+            ->willReturn(true);
+
+        $htmlify = $this->createMock(HtmlifyInterface::class);
+        $htmlify->expects(self::never())
+            ->method('toHtml');
+
+        $containerParser = $this->createMock(ContainerParserInterface::class);
+        $matcher         = self::exactly(2);
+        $containerParser->expects($matcher)
+            ->method('parseContainer')
+            ->willReturnCallback(
+                static function (ContainerInterface | string | null $containerParam) use ($matcher, $name, $container): ContainerInterface {
+                    $invocation = $matcher->numberOfInvocations();
+
+                    match ($invocation) {
+                        1 => self::assertSame($name, $containerParam, (string) $invocation),
+                        default => self::assertSame($container, $containerParam, (string) $invocation),
+                    };
+
+                    return $container;
+                },
+            );
+
+        $escapePlugin = $this->createMock(EscaperInterface::class);
+        $escapePlugin->expects(self::never())
+            ->method('escapeHtml');
+
+        $renderer = $this->createLaminasViewRendererNeverRendering();
+
+        $translatePlugin = $this->createMock(TranslatorInterface::class);
+        $translatePlugin->expects(self::once())
+            ->method('translate')
+            ->with($label, 'page-text-domain')
+            ->willThrowException($exception);
+
+        $helper = new Breadcrumbs(
+            htmlify: $htmlify,
+            containerParser: $containerParser,
+            escaper: new EscapeHtml($escapePlugin),
+            renderer: $renderer,
+            translator: $translatePlugin,
+        );
+
+        $helper->setRoles([$role]);
+
+        assert($auth instanceof AuthorizationInterface);
+        $helper->setAuthorization($auth);
+
+        $seperator = '/';
+
+        $helper->setSeparator($seperator);
+        $helper->setLinkLast(linkLast: false);
+        $helper->setUseAuthorization();
+
+        $helper->setMinDepth(0);
+
+        try {
+            $helper->renderStraight($name);
+
+            self::fail('Exception expected');
+        } catch (Throwable $e) {
+            self::assertInstanceOf(RuntimeException::class, $e);
+
+            self::assertSame('test', $e->getMessage());
+            self::assertSame(0, $e->getCode());
+            self::assertSame($exception, $e->getPrevious());
+        }
+    }
+
     /** @throws Exception */
     private function createLaminasViewRendererNeverRendering(): LaminasViewRenderer
     {
